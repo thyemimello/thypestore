@@ -197,7 +197,7 @@ export default function ProductDetail() {
 
           <div className="space-y-6">
             <div>
-              <h1 className="font-serif text-3xl font-semibold md:text-4xl" data-testid="text-product-name">
+              <h1 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-product-name">
                 {product.name}
               </h1>
               <div className="mt-4 flex items-center gap-3">

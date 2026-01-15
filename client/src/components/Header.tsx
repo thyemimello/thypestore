@@ -91,8 +91,8 @@ export function Header() {
             ))}
           </nav>
 
-          <Link href="/" className="absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:mx-auto">
-            <span className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-logo">
+          <Link href="/" className="absolute left-1/2 max-w-[120px] -translate-x-1/2 truncate sm:max-w-none lg:static lg:translate-x-0 lg:mx-auto">
+            <span className="font-serif text-lg font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
               ThypeStore
             </span>
           </Link>

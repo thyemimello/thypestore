@@ -30,7 +30,7 @@ export function FeaturedCollections() {
     <section className="py-16 md:py-24" data-testid="section-featured-collections">
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
-          <h2 className="font-serif text-3xl font-semibold md:text-4xl" data-testid="text-collections-title">
+          <h2 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-collections-title">
             Explore Nossas Coleções
           </h2>
           <p className="mt-3 text-muted-foreground">

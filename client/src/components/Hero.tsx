@@ -15,14 +15,14 @@ export function Hero() {
       </div>
 
       <div className="relative mx-auto flex h-full max-w-7xl items-center px-4">
-        <div className="max-w-xl space-y-6 text-white">
+        <div className="max-w-xl space-y-4 text-white sm:space-y-6">
           <span className="inline-block text-sm font-medium uppercase tracking-widest text-white/80">
             Nova Coleção 2024
           </span>
-          <h1 className="font-serif text-5xl font-semibold leading-tight md:text-6xl lg:text-7xl" data-testid="text-hero-title">
+          <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-5xl md:text-6xl lg:text-7xl" data-testid="text-hero-title">
             Elegância que Inspira
           </h1>
-          <p className="text-lg text-white/90 md:text-xl">
+          <p className="text-base text-white/90 sm:text-lg md:text-xl">
             Descubra peças exclusivas que celebram a feminilidade com sofisticação e estilo contemporâneo.
           </p>
           <div className="flex flex-wrap gap-4 pt-4">

@@ -105,7 +105,7 @@ export default function Products() {
     <main className="min-h-screen py-8" data-testid="page-products">
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-8">
-          <h1 className="font-serif text-3xl font-semibold md:text-4xl" data-testid="text-page-title">
+          <h1 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-page-title">
             {categoryTitle}
           </h1>
           <p className="mt-2 text-muted-foreground" data-testid="text-product-count">
