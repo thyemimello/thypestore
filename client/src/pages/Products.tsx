@@ -113,7 +113,7 @@ export default function Products() {
           </p>
         </div>
 
-        <div className="flex gap-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
           <ProductFilters
             selectedCategory={selectedCategory}
             selectedSizes={selectedSizes}
@@ -128,8 +128,8 @@ export default function Products() {
 
           <div className="flex-1">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground lg:hidden">
+              <div className="flex items-center gap-2 lg:hidden">
+                <span className="text-sm text-muted-foreground">
                   {filteredProducts.length} produtos
                 </span>
               </div>
