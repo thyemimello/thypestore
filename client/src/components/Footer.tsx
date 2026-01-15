@@ -116,17 +116,17 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">
-                  Av. Paulista, 1000<br />
-                  São Paulo - SP
+                  Itajaí<br />
+                  Santa Catarina
                 </span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">(11) 9999-9999</span>
+                <a href="tel:+5547988658011" className="text-muted-foreground hover:text-foreground">(47) 98865-8011</a>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">contato@thypestore.com</span>
+                <a href="mailto:contato@thypetech.com" className="text-muted-foreground hover:text-foreground">contato@thypetech.com</a>
               </li>
             </ul>
           </div>
