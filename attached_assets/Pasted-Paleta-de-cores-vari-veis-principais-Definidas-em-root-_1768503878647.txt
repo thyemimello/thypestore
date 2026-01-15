@@ -1,0 +1,109 @@
+Paleta de cores (variáveis principais)
+
+Definidas em :root:
+	•	–bg0: #070A12 (fundo profundo)
+	•	–bg1: #0B1230 (azul escuro)
+	•	–card: #0b1024cc (não está sendo usado diretamente no CSS, mas estava definido)
+	•	–stroke: #ffffff14 (branco com alpha baixo — borda sutil)
+	•	–text: #EAF0FF (texto principal)
+	•	–muted: #A9B4D0 (texto secundário)
+	•	–p1: #7C3AED (roxo)
+	•	–p2: #22D3EE (ciano)
+	•	–p3: #00FFA3 (verde neon)
+	•	–danger: #FF4D6D (erro)
+
+Cores adicionais (hardcoded no CSS)
+
+Usadas em RGBA (muito importante pros efeitos de glow/glass):
+
+Background (radiais + gradiente)
+	•	Roxo glow: rgba(124,58,237,.35)
+	•	Ciano glow: rgba(34,211,238,.25)
+	•	Verde glow: rgba(0,255,163,.15)
+	•	Gradiente base: linear-gradient(160deg, #070A12 → #0B1230)
+
+Grid tecnológico
+	•	Linhas do grid: rgba(255,255,255,.04)
+	•	Opacidade do grid: 0.65
+
+Scanline
+	•	Linhas: rgba(255,255,255,.045)
+	•	Opacidade do scanline: 0.08
+
+Blobs (bolhas de luz)
+	•	Blob roxo: rgba(124,58,237,.95)
+	•	Blob ciano: rgba(34,211,238,.9)
+	•	Blob verde: rgba(0,255,163,.75)
+	•	Opacidade do blob: 0.35
+
+Card glass
+	•	Card gradient:
+	•	rgba(255,255,255,.08) (topo)
+	•	rgba(255,255,255,.02) (base)
+	•	Borda: rgba(255,255,255,.14) (no logo) / #ffffff14 (no card)
+	•	Glow/shine do card: rgba(124,58,237,.55), rgba(34,211,238,.55), rgba(0,255,163,.45)
+	•	Overlay do brilho: opacity: .25
+
+Inputs
+	•	Fundo do input: rgba(8,12,28,.65)
+	•	Borda: rgba(255,255,255,.10)
+	•	Brilho interno: rgba(255,255,255,.06)
+	•	Focus border: rgba(34,211,238,.55)
+	•	Focus ring: rgba(34,211,238,.10)
+	•	Placeholder: rgba(169,180,208,.55)
+
+Botão “Entrar”
+	•	Gradiente: linear-gradient(90deg, #22D3EE → #00FFA3)
+	•	Texto do botão: #07111a
+	•	Brilho no botão (sweep): rgba(255,255,255,.55)
+	•	Sombras:
+	•	rgba(34,211,238,.18)
+	•	rgba(0,255,163,.10)
+
+Mensagens
+	•	Normal: --muted (#A9B4D0)
+	•	Erro: rgba(255,77,109,.92) (deriva de --danger)
+	•	OK: rgba(0,255,163,.85) (deriva de --p3)
+	•	Footer: rgba(169,180,208,.65)
+	•	Link: rgba(34,211,238,.9)
+	•	Ícone olho: rgba(234,240,255,.75) (deriva de --text)
+
+SVG (ícones)
+	•	Stroke principal: rgba(234,240,255,.75)
+	•	Destaque ciano: rgba(34,211,238,.95)
+	•	Destaque verde: rgba(0,255,163,.9)
+
+Efeitos visuais usados (lista completa)
+	1.	Fundo com glow em 3 radiais + gradiente
+	•	3 radial-gradient() + linear-gradient()
+	2.	Grid tecnológico
+	•	2 linear-gradient() cruzados formando quadriculado
+	•	mask-image: radial-gradient(...) pra sumir nas bordas (efeito spotlight)
+	3.	Scanline animado
+	•	repeating-linear-gradient() vertical
+	•	Animação scan movendo o plano (translateY)
+	4.	Blobs animados
+	•	3 divs com radial-gradient() + filter: blur(38px)
+	•	mix-blend-mode: screen pra “somar luz”
+	•	Animação floaty com leve deslocamento e escala
+	5.	Card “glassmorphism”
+	•	Fundo semi-transparente com gradiente
+	•	backdrop-filter: blur(14px) (efeito vidro)
+	•	Borda sutil + sombra grande
+	6.	Glow giratório no card
+	•	::before com conic-gradient(...)
+	•	filter: blur(18px) + opacity
+	•	animação spin rotacionando
+	7.	Inputs com foco glow
+	•	:focus-within no wrapper .input
+	•	box-shadow com “anel” (0 0 0 6px …)
+	8.	Drop shadow nos ícones
+	•	filter: drop-shadow(...)
+	9.	Botão com brilho sweep infinito
+	•	::after com gradiente branco/transparente
+	•	animação sweep atravessando
+	10.	Micro animações de hover
+
+	•	transform: translateY(-1px)
+	•	filter: brightness(1.05)
+	•	transition suave
