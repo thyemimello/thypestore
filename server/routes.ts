@@ -54,15 +54,37 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/newsletter", async (req, res) => {
+  app.post("/api/whatsapp-contacts", async (req, res) => {
     try {
-      const { email } = req.body;
-      if (!email || typeof email !== "string") {
-        return res.status(400).json({ error: "Email is required" });
+      const { phone, name } = req.body;
+      if (!phone || typeof phone !== "string") {
+        return res.status(400).json({ error: "Phone is required" });
       }
-      res.json({ success: true, message: "Subscription successful" });
+      const contact = await storage.createWhatsappContact({ phone, name: name || null });
+      res.json(contact);
     } catch (error) {
-      res.status(500).json({ error: "Failed to subscribe" });
+      res.status(500).json({ error: "Failed to save contact" });
+    }
+  });
+
+  app.get("/api/admin/whatsapp-contacts", requireAdmin, async (req, res) => {
+    try {
+      const contacts = await storage.getWhatsappContacts();
+      res.json(contacts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch contacts" });
+    }
+  });
+
+  app.delete("/api/admin/whatsapp-contacts/:id", requireAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteWhatsappContact(parseInt(req.params.id));
+      if (!deleted) {
+        return res.status(404).json({ error: "Contact not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete contact" });
     }
   });
 

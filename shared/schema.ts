@@ -62,3 +62,14 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const whatsappContacts = pgTable("whatsapp_contacts", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  phone: text("phone").notNull(),
+  name: text("name"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWhatsappContactSchema = createInsertSchema(whatsappContacts).omit({ id: true, createdAt: true });
+export type InsertWhatsappContact = z.infer<typeof insertWhatsappContactSchema>;
+export type WhatsappContact = typeof whatsappContacts.$inferSelect;

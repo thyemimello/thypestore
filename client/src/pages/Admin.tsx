@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff, Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Product } from "@shared/schema";
+import type { Product, WhatsappContact } from "@shared/schema";
 
 interface ProductFormData {
   name: string;
@@ -396,6 +396,7 @@ export default function Admin() {
   const [token, setToken] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [activeTab, setActiveTab] = useState<"products" | "contacts">("products");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -415,6 +416,25 @@ export default function Admin() {
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
     enabled: !!token,
+  });
+
+  const { data: contacts = [], isLoading: contactsLoading } = useQuery<WhatsappContact[]>({
+    queryKey: ["/api/admin/whatsapp-contacts"],
+    enabled: !!token && activeTab === "contacts",
+  });
+
+  const deleteContactMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/admin/whatsapp-contacts/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/whatsapp-contacts"] });
+      toast({ title: "Contato removido!" });
+    },
+    onError: () => {
+      toast({ title: "Erro ao remover contato", variant: "destructive" });
+    },
   });
 
   const createMutation = useMutation({
@@ -528,9 +548,127 @@ export default function Admin() {
             </Button>
           </div>
         </div>
+        <div className="mx-auto flex max-w-7xl gap-0 px-4">
+          <button
+            onClick={() => setActiveTab("products")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === "products"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            data-testid="tab-products"
+          >
+            <Wine className="h-4 w-4" />
+            Produtos
+          </button>
+          <button
+            onClick={() => setActiveTab("contacts")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === "contacts"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            data-testid="tab-contacts"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Contatos WhatsApp
+            {contacts.length > 0 && (
+              <Badge variant="secondary" className="text-xs">{contacts.length}</Badge>
+            )}
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-7xl p-4">
+        {activeTab === "contacts" ? (
+          <div>
+            <div className="mb-6">
+              <h2 className="text-2xl font-semibold">Contatos WhatsApp</h2>
+              <p className="text-sm text-muted-foreground">Números de WhatsApp recebidos pelo site</p>
+            </div>
+            {contactsLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Card key={i}>
+                    <CardContent className="flex items-center gap-4 p-4">
+                      <Skeleton className="h-10 w-10 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-1/3" />
+                        <Skeleton className="h-3 w-1/4" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : contacts.length === 0 ? (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center p-12 text-center">
+                  <MessageCircle className="mb-3 h-12 w-12 text-muted-foreground/30" />
+                  <p className="text-lg font-medium">Nenhum contato ainda</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Quando alguém deixar o WhatsApp no site, aparecerá aqui.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {contacts.map((contact) => (
+                  <Card key={contact.id} data-testid={`contact-${contact.id}`}>
+                    <CardContent className="flex items-center gap-4 p-4">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-600/10">
+                        <Phone className="h-5 w-5 text-green-600" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium" data-testid={`text-contact-phone-${contact.id}`}>
+                          {contact.phone}
+                        </p>
+                        {contact.name && (
+                          <p className="text-sm text-muted-foreground" data-testid={`text-contact-name-${contact.id}`}>
+                            {contact.name}
+                          </p>
+                        )}
+                        {contact.createdAt && (
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(contact.createdAt).toLocaleDateString("pt-BR", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={`https://wa.me/${contact.phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="outline" size="sm" className="gap-1" data-testid={`button-whatsapp-${contact.id}`}>
+                            <MessageCircle className="h-3 w-3" /> Conversar
+                          </Button>
+                        </a>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1 text-destructive"
+                          onClick={() => {
+                            if (window.confirm("Remover este contato?")) {
+                              deleteContactMutation.mutate(contact.id);
+                            }
+                          }}
+                          data-testid={`button-delete-contact-${contact.id}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold">Gerenciar Produtos</h2>
@@ -617,6 +755,8 @@ export default function Admin() {
               </Card>
             ))}
           </div>
+        )}
+          </>
         )}
       </main>
 

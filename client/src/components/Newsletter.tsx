@@ -1,72 +1,104 @@
 import { useState } from "react";
-import { Send, Check } from "lucide-react";
+import { Phone, Check } from "lucide-react";
+import { SiWhatsapp } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export function Newsletter() {
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
+    if (!phone) return;
+
+    setIsLoading(true);
+    try {
+      await apiRequest("POST", "/api/whatsapp-contacts", { phone, name: name || null });
       setIsSubmitted(true);
       toast({
-        title: "Inscricao realizada!",
-        description: "Voce recebera nossas novidades e ofertas em breve.",
+        title: "Contato salvo!",
+        description: "Entraremos em contato pelo WhatsApp com ofertas exclusivas.",
       });
       setTimeout(() => {
-        setEmail("");
+        setPhone("");
+        setName("");
         setIsSubmitted(false);
       }, 3000);
+    } catch {
+      toast({
+        title: "Erro ao salvar contato",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <section className="bg-muted/50 py-16 md:py-24" data-testid="section-newsletter">
+    <section className="bg-muted/50 py-16 md:py-24" data-testid="section-whatsapp-contact">
       <div className="mx-auto max-w-7xl px-4">
         <div className="mx-auto max-w-xl text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-600/10">
+            <SiWhatsapp className="h-7 w-7 text-green-600" />
+          </div>
           <h2 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl">
-            Receba Ofertas Exclusivas
+            Receba Ofertas pelo WhatsApp
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Inscreva-se para receber promocoes, lancamentos e dicas sobre vinhos.
+            Deixe seu número e receba promoções, lançamentos e ofertas exclusivas direto no seu WhatsApp.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Input
-              type="email"
-              placeholder="Seu melhor e-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              data-testid="input-newsletter-email"
-            />
+          <form onSubmit={handleSubmit} className="mt-8 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Input
+                type="text"
+                placeholder="Seu nome (opcional)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                data-testid="input-contact-name"
+              />
+              <div className="relative flex-1">
+                <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="tel"
+                  placeholder="(47) 99999-9999"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  className="pl-10"
+                  data-testid="input-contact-phone"
+                />
+              </div>
+            </div>
             <Button
               type="submit"
               size="lg"
-              className="gap-2"
-              disabled={isSubmitted}
-              data-testid="button-newsletter-submit"
+              className="w-full gap-2 sm:w-auto"
+              disabled={isSubmitted || isLoading}
+              data-testid="button-contact-submit"
             >
               {isSubmitted ? (
                 <>
                   <Check className="h-4 w-4" />
-                  Inscrito
+                  Enviado
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4" />
-                  Inscrever
+                  <SiWhatsapp className="h-4 w-4" />
+                  {isLoading ? "Enviando..." : "Quero Receber Ofertas"}
                 </>
               )}
             </Button>
           </form>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Ao se inscrever, voce concorda com nossa politica de privacidade.
+            Seu número será usado apenas para envio de ofertas. Sem spam.
           </p>
         </div>
       </div>

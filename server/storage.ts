@@ -1,5 +1,5 @@
-import { type User, type InsertUser, type Product, type InsertProduct, type Category, products, categories, users } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { type User, type InsertUser, type Product, type InsertProduct, type Category, type WhatsappContact, type InsertWhatsappContact, products, categories, users, whatsappContacts } from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import bcrypt from "bcrypt";
@@ -1507,6 +1507,9 @@ export interface IStorage {
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: string): Promise<boolean>;
+  createWhatsappContact(contact: InsertWhatsappContact): Promise<WhatsappContact>;
+  getWhatsappContacts(): Promise<WhatsappContact[]>;
+  deleteWhatsappContact(id: number): Promise<boolean>;
   initializeData(): Promise<void>;
 }
 
@@ -1585,6 +1588,20 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProduct(id: string): Promise<boolean> {
     const result = await db.delete(products).where(eq(products.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async createWhatsappContact(contact: InsertWhatsappContact): Promise<WhatsappContact> {
+    const result = await db.insert(whatsappContacts).values(contact).returning();
+    return result[0];
+  }
+
+  async getWhatsappContacts(): Promise<WhatsappContact[]> {
+    return db.select().from(whatsappContacts).orderBy(desc(whatsappContacts.createdAt));
+  }
+
+  async deleteWhatsappContact(id: number): Promise<boolean> {
+    const result = await db.delete(whatsappContacts).where(eq(whatsappContacts.id, id)).returning();
     return result.length > 0;
   }
 }
