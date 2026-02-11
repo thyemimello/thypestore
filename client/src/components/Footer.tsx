@@ -123,7 +123,14 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-center text-sm text-muted-foreground md:flex-row">
           <p>2024 Itamar Vinhos. Todos os direitos reservados.</p>
-          <p className="text-xs">Beba com moderacao. Venda proibida para menores de 18 anos.</p>
+          <div className="flex items-center gap-4">
+            <p className="text-xs">Beba com moderacao. Venda proibida para menores de 18 anos.</p>
+            <Link href="/admin">
+              <span className="text-xs text-muted-foreground/40 transition-colors hover:text-muted-foreground" data-testid="link-admin">
+                Admin
+              </span>
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
