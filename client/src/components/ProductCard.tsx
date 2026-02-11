@@ -43,6 +43,17 @@ export function ProductCard({ product }: ProductCardProps) {
             data-testid={`img-product-${product.id}`}
           />
 
+          {product.isSale && (
+            <div
+              className="absolute -right-[35px] top-[20px] z-10 rotate-45 bg-[hsl(345,70%,28%)] px-10 py-1 shadow-md"
+              data-testid={`ribbon-promo-${product.id}`}
+            >
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white">
+                Promocao
+              </span>
+            </div>
+          )}
+
           <div className="absolute left-3 top-3 flex flex-col gap-2">
             {product.isNew && (
               <Badge className="bg-primary text-primary-foreground" data-testid={`badge-new-${product.id}`}>

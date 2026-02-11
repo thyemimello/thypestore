@@ -108,6 +108,13 @@ export default function ProductDetail() {
                 className="h-full w-full object-cover"
                 data-testid="img-product-main"
               />
+              {product.isSale && (
+                <div className="absolute -right-[40px] top-[30px] z-10 rotate-45 bg-[hsl(345,70%,28%)] px-12 py-1.5 shadow-md">
+                  <span className="text-xs font-bold uppercase tracking-widest text-white">
+                    Promocao
+                  </span>
+                </div>
+              )}
               {product.isNew && (
                 <Badge className="absolute left-4 top-4 bg-primary text-primary-foreground">
                   Novo
