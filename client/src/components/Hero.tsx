@@ -43,8 +43,8 @@ export function Hero() {
               className="border-white/50 bg-white/10 text-white backdrop-blur-sm"
               asChild
             >
-              <Link href="/produtos?categoria=promocoes" data-testid="link-view-collection">
-                Promocoes
+              <Link href="/produtos?categoria=brancos" data-testid="link-view-collection">
+                Vinhos Brancos
               </Link>
             </Button>
           </div>

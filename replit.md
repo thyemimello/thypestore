@@ -14,9 +14,11 @@ Itamar Vinhos is a wine e-commerce store built with a modern full-stack architec
 
 ## Recent Changes
 
+- 2026-02-11: Updated wine catalog to 86 real Argentine wines from Pinot Vinhos PDF catalog
+- 2026-02-11: Categories simplified to 2: Vinhos Tintos (68 wines), Vinhos Brancos & Orange (18 wines)
+- 2026-02-11: All wines with real names and prices from catalog (R$65-480)
 - 2026-02-11: Full rebrand from fashion e-commerce to wine store
 - 2026-02-11: Wine-themed color palette (burgundy/wine reds for light and dark mode)
-- 2026-02-11: 24 wine products across 7 categories (tintos, brancos, roses, espumantes, sobremesa, kits, promocoes)
 - 2026-02-11: WhatsApp checkout flow - sends order summary to WhatsApp
 - 2026-02-11: Admin panel at /admin with login authentication and full CRUD for products
 - 2026-02-11: PostgreSQL database with Drizzle ORM for products, categories, and admin users
@@ -49,7 +51,7 @@ Itamar Vinhos is a wine e-commerce store built with a modern full-stack architec
 ### Key Features
 - **WhatsApp Checkout**: Cart items sent as WhatsApp message to store owner
 - **Admin Panel**: Login at /admin, manage products (add, edit, delete)
-- **Product Catalog**: 24 wines with categories, grape varieties, regions, countries
+- **Product Catalog**: 86 real Argentine wines from Pinot Vinhos catalog with authentic names and prices
 - **Dark/Light Mode**: Full theme support with wine-inspired colors
 
 ### Project Structure

@@ -57,23 +57,9 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?categoria=roses">
+                <Link href="/produtos">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Vinhos Rose
-                  </span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/produtos?categoria=espumantes">
-                  <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Espumantes
-                  </span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/produtos?categoria=promocoes">
-                  <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Promocoes
+                    Todos os Vinhos
                   </span>
                 </Link>
               </li>

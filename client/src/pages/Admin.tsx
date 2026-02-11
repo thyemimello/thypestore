@@ -254,11 +254,7 @@ function ProductForm({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="tintos">Vinhos Tintos</SelectItem>
-              <SelectItem value="brancos">Vinhos Brancos</SelectItem>
-              <SelectItem value="roses">Vinhos Rose</SelectItem>
-              <SelectItem value="espumantes">Espumantes</SelectItem>
-              <SelectItem value="sobremesa">Vinhos de Sobremesa</SelectItem>
-              <SelectItem value="kits">Kits & Presentes</SelectItem>
+              <SelectItem value="brancos">Vinhos Brancos & Orange</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -514,11 +510,7 @@ export default function Admin() {
 
   const categoryNames: Record<string, string> = {
     tintos: "Tintos",
-    brancos: "Brancos",
-    roses: "Rose",
-    espumantes: "Espumantes",
-    sobremesa: "Sobremesa",
-    kits: "Kits",
+    brancos: "Brancos & Orange",
   };
 
   return (

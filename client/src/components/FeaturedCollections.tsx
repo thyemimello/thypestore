@@ -5,23 +5,16 @@ const collections = [
   {
     id: "tintos",
     name: "Vinhos Tintos",
-    description: "Tintos encorpados e elegantes",
+    description: "Selecao exclusiva com os melhores rotulos argentinos",
     image: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&q=80",
     href: "/produtos?categoria=tintos",
   },
   {
-    id: "espumantes",
-    name: "Espumantes",
-    description: "Para celebrar os melhores momentos",
-    image: "https://images.unsplash.com/photo-1594372365401-3b5ff14eee78?w=800&q=80",
-    href: "/produtos?categoria=espumantes",
-  },
-  {
-    id: "promocoes",
-    name: "Promocoes",
-    description: "Ofertas imperdíveis",
-    image: "https://images.unsplash.com/photo-1504279577054-acfeccf8fc52?w=800&q=80",
-    href: "/produtos?categoria=promocoes",
+    id: "brancos",
+    name: "Vinhos Brancos & Orange",
+    description: "Brancos refrescantes, aromaticos e orange wines",
+    image: "https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=800&q=80",
+    href: "/produtos?categoria=brancos",
   },
 ];
 

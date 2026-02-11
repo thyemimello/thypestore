@@ -47,11 +47,7 @@ export default function Products() {
     let result = [...products];
 
     if (selectedCategory) {
-      if (selectedCategory === "promocoes") {
-        result = result.filter((p) => p.isSale);
-      } else {
-        result = result.filter((p) => p.category === selectedCategory);
-      }
+      result = result.filter((p) => p.category === selectedCategory);
     }
 
     result = result.filter(
