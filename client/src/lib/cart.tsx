@@ -3,9 +3,9 @@ import type { CartItem, Product } from "@shared/schema";
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (product: Product, size: string, color: string, quantity?: number) => void;
-  removeItem: (productId: string, size: string, color: string) => void;
-  updateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
+  addItem: (product: Product, quantity?: number) => void;
+  removeItem: (productId: string) => void;
+  updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   getItemCount: () => number;
   getTotal: (products: Product[]) => number;
@@ -19,7 +19,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("thype-cart");
+      const saved = localStorage.getItem("itamar-cart");
       return saved ? JSON.parse(saved) : [];
     }
     return [];
@@ -27,13 +27,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const saveToStorage = (newItems: CartItem[]) => {
-    localStorage.setItem("thype-cart", JSON.stringify(newItems));
+    localStorage.setItem("itamar-cart", JSON.stringify(newItems));
   };
 
-  const addItem = useCallback((product: Product, size: string, color: string, quantity = 1) => {
+  const addItem = useCallback((product: Product, quantity = 1) => {
     setItems((prev) => {
       const existingIndex = prev.findIndex(
-        (item) => item.productId === product.id && item.size === size && item.color === color
+        (item) => item.productId === product.id
       );
 
       let newItems: CartItem[];
@@ -44,7 +44,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             : item
         );
       } else {
-        newItems = [...prev, { productId: product.id, size, color, quantity }];
+        newItems = [...prev, { productId: product.id, quantity }];
       }
       saveToStorage(newItems);
       return newItems;
@@ -52,24 +52,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsOpen(true);
   }, []);
 
-  const removeItem = useCallback((productId: string, size: string, color: string) => {
+  const removeItem = useCallback((productId: string) => {
     setItems((prev) => {
       const newItems = prev.filter(
-        (item) => !(item.productId === productId && item.size === size && item.color === color)
+        (item) => item.productId !== productId
       );
       saveToStorage(newItems);
       return newItems;
     });
   }, []);
 
-  const updateQuantity = useCallback((productId: string, size: string, color: string, quantity: number) => {
+  const updateQuantity = useCallback((productId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(productId, size, color);
+      removeItem(productId);
       return;
     }
     setItems((prev) => {
       const newItems = prev.map((item) =>
-        item.productId === productId && item.size === size && item.color === color
+        item.productId === productId
           ? { ...item, quantity }
           : item
       );

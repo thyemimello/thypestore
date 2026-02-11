@@ -14,8 +14,8 @@ export function Newsletter() {
     if (email) {
       setIsSubmitted(true);
       toast({
-        title: "Inscrição realizada!",
-        description: "Você receberá nossas novidades em breve.",
+        title: "Inscricao realizada!",
+        description: "Voce recebera nossas novidades e ofertas em breve.",
       });
       setTimeout(() => {
         setEmail("");
@@ -29,10 +29,10 @@ export function Newsletter() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mx-auto max-w-xl text-center">
           <h2 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl">
-            Receba Novidades
+            Receba Ofertas Exclusivas
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Inscreva-se para receber ofertas exclusivas, lançamentos e dicas de moda.
+            Inscreva-se para receber promocoes, lancamentos e dicas sobre vinhos.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -66,7 +66,7 @@ export function Newsletter() {
           </form>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Ao se inscrever, você concorda com nossa política de privacidade.
+            Ao se inscrever, voce concorda com nossa politica de privacidade.
           </p>
         </div>
       </div>

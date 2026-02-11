@@ -1,0 +1,651 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { Product } from "@shared/schema";
+
+interface ProductFormData {
+  name: string;
+  description: string;
+  price: number;
+  originalPrice: number | null;
+  category: string;
+  subcategory: string;
+  volume: string;
+  region: string;
+  grape: string;
+  country: string;
+  images: string[];
+  inStock: boolean;
+  isNew: boolean;
+  isSale: boolean;
+}
+
+const emptyForm: ProductFormData = {
+  name: "",
+  description: "",
+  price: 0,
+  originalPrice: null,
+  category: "tintos",
+  subcategory: "",
+  volume: "750ml",
+  region: "",
+  grape: "",
+  country: "",
+  images: [""],
+  inStock: true,
+  isNew: false,
+  isSale: false,
+};
+
+function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Login falhou");
+      }
+
+      const data = await response.json();
+      localStorage.setItem("admin-token", data.token);
+      onLogin(data.token);
+    } catch (err: any) {
+      setError(err.message || "Erro ao fazer login");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4" data-testid="admin-login">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+            <Wine className="h-8 w-8 text-primary" />
+          </div>
+          <CardTitle className="font-serif text-2xl">Painel Administrativo</CardTitle>
+          <p className="text-sm text-muted-foreground">Itamar Vinhos</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="username">Usuario</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                required
+                data-testid="input-admin-username"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Sua senha"
+                  required
+                  data-testid="input-admin-password"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0"
+                  onClick={() => setShowPassword(!showPassword)}
+                  data-testid="button-toggle-password"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+            {error && (
+              <p className="text-sm text-destructive" data-testid="text-login-error">{error}</p>
+            )}
+            <Button type="submit" className="w-full" disabled={loading} data-testid="button-admin-login">
+              {loading ? "Entrando..." : "Entrar"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ProductForm({
+  product,
+  onSave,
+  onCancel,
+  isPending,
+}: {
+  product?: Product;
+  onSave: (data: ProductFormData) => void;
+  onCancel: () => void;
+  isPending: boolean;
+}) {
+  const [form, setForm] = useState<ProductFormData>(
+    product
+      ? {
+          name: product.name,
+          description: product.description,
+          price: product.price,
+          originalPrice: product.originalPrice,
+          category: product.category,
+          subcategory: product.subcategory || "",
+          volume: product.volume || "750ml",
+          region: product.region || "",
+          grape: product.grape || "",
+          country: product.country || "",
+          images: product.images.length > 0 ? product.images : [""],
+          inStock: product.inStock ?? true,
+          isNew: product.isNew ?? false,
+          isSale: product.isSale ?? false,
+        }
+      : emptyForm
+  );
+
+  const updateField = (field: keyof ProductFormData, value: any) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = {
+      ...form,
+      images: form.images.filter((img) => img.trim() !== ""),
+    };
+    if (data.images.length === 0) {
+      data.images = ["https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=600&q=80"];
+    }
+    onSave(data);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="form-name">Nome do Produto</Label>
+          <Input
+            id="form-name"
+            value={form.name}
+            onChange={(e) => updateField("name", e.target.value)}
+            required
+            data-testid="input-product-name"
+          />
+        </div>
+
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="form-description">Descricao</Label>
+          <Textarea
+            id="form-description"
+            value={form.description}
+            onChange={(e) => updateField("description", e.target.value)}
+            rows={3}
+            required
+            data-testid="input-product-description"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-price">Preco (R$)</Label>
+          <Input
+            id="form-price"
+            type="number"
+            step="0.01"
+            value={form.price}
+            onChange={(e) => updateField("price", parseFloat(e.target.value) || 0)}
+            required
+            data-testid="input-product-price"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-original-price">Preco Original (R$)</Label>
+          <Input
+            id="form-original-price"
+            type="number"
+            step="0.01"
+            value={form.originalPrice || ""}
+            onChange={(e) =>
+              updateField("originalPrice", e.target.value ? parseFloat(e.target.value) : null)
+            }
+            placeholder="Deixe vazio se nao tiver desconto"
+            data-testid="input-product-original-price"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-category">Categoria</Label>
+          <Select value={form.category} onValueChange={(v) => updateField("category", v)}>
+            <SelectTrigger data-testid="select-product-category">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="tintos">Vinhos Tintos</SelectItem>
+              <SelectItem value="brancos">Vinhos Brancos</SelectItem>
+              <SelectItem value="roses">Vinhos Rose</SelectItem>
+              <SelectItem value="espumantes">Espumantes</SelectItem>
+              <SelectItem value="sobremesa">Vinhos de Sobremesa</SelectItem>
+              <SelectItem value="kits">Kits & Presentes</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-volume">Volume</Label>
+          <Input
+            id="form-volume"
+            value={form.volume}
+            onChange={(e) => updateField("volume", e.target.value)}
+            data-testid="input-product-volume"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-grape">Uva</Label>
+          <Input
+            id="form-grape"
+            value={form.grape}
+            onChange={(e) => updateField("grape", e.target.value)}
+            data-testid="input-product-grape"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-region">Regiao</Label>
+          <Input
+            id="form-region"
+            value={form.region}
+            onChange={(e) => updateField("region", e.target.value)}
+            data-testid="input-product-region"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-country">Pais</Label>
+          <Input
+            id="form-country"
+            value={form.country}
+            onChange={(e) => updateField("country", e.target.value)}
+            data-testid="input-product-country"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="form-subcategory">Subcategoria</Label>
+          <Input
+            id="form-subcategory"
+            value={form.subcategory}
+            onChange={(e) => updateField("subcategory", e.target.value)}
+            data-testid="input-product-subcategory"
+          />
+        </div>
+
+        <div className="space-y-2 sm:col-span-2">
+          <Label>URL da Imagem</Label>
+          {form.images.map((img, idx) => (
+            <div key={idx} className="flex gap-2">
+              <Input
+                value={img}
+                onChange={(e) => {
+                  const newImages = [...form.images];
+                  newImages[idx] = e.target.value;
+                  updateField("images", newImages);
+                }}
+                placeholder="https://..."
+                data-testid={`input-product-image-${idx}`}
+              />
+              {form.images.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    const newImages = form.images.filter((_, i) => i !== idx);
+                    updateField("images", newImages);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => updateField("images", [...form.images, ""])}
+            data-testid="button-add-image"
+          >
+            <Plus className="mr-1 h-3 w-3" /> Adicionar Imagem
+          </Button>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="flex flex-wrap gap-6">
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={form.inStock}
+            onCheckedChange={(v) => updateField("inStock", v)}
+            data-testid="switch-in-stock"
+          />
+          <Label>Em Estoque</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={form.isNew}
+            onCheckedChange={(v) => updateField("isNew", v)}
+            data-testid="switch-is-new"
+          />
+          <Label>Novidade</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={form.isSale}
+            onCheckedChange={(v) => updateField("isSale", v)}
+            data-testid="switch-is-sale"
+          />
+          <Label>Promocao</Label>
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="outline" onClick={onCancel} data-testid="button-cancel-form">
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isPending} className="gap-2" data-testid="button-save-product">
+          <Save className="h-4 w-4" />
+          {isPending ? "Salvando..." : "Salvar"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export default function Admin() {
+  const [token, setToken] = useState<string | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const savedToken = localStorage.getItem("admin-token");
+    if (savedToken) {
+      fetch("/api/admin/verify", {
+        headers: { Authorization: `Bearer ${savedToken}` },
+      })
+        .then((res) => {
+          if (res.ok) setToken(savedToken);
+          else localStorage.removeItem("admin-token");
+        })
+        .catch(() => localStorage.removeItem("admin-token"));
+    }
+  }, []);
+
+  const { data: products = [], isLoading } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+    enabled: !!token,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: ProductFormData) => {
+      const res = await apiRequest("POST", "/api/admin/products", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setShowForm(false);
+      toast({ title: "Produto criado com sucesso!" });
+    },
+    onError: () => {
+      toast({ title: "Erro ao criar produto", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: ProductFormData }) => {
+      const res = await apiRequest("PATCH", `/api/admin/products/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setEditingProduct(null);
+      setShowForm(false);
+      toast({ title: "Produto atualizado com sucesso!" });
+    },
+    onError: () => {
+      toast({ title: "Erro ao atualizar produto", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/admin/products/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      toast({ title: "Produto removido com sucesso!" });
+    },
+    onError: () => {
+      toast({ title: "Erro ao remover produto", variant: "destructive" });
+    },
+  });
+
+  const handleLogout = async () => {
+    if (token) {
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+    localStorage.removeItem("admin-token");
+    setToken(null);
+  };
+
+  const handleSave = (data: ProductFormData) => {
+    if (editingProduct) {
+      updateMutation.mutate({ id: editingProduct.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (product: Product) => {
+    setEditingProduct(product);
+    setShowForm(true);
+  };
+
+  const handleDelete = (product: Product) => {
+    if (window.confirm(`Tem certeza que deseja remover "${product.name}"?`)) {
+      deleteMutation.mutate(product.id);
+    }
+  };
+
+  const handleNewProduct = () => {
+    setEditingProduct(null);
+    setShowForm(true);
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(price);
+  };
+
+  if (!token) {
+    return <LoginForm onLogin={setToken} />;
+  }
+
+  const categoryNames: Record<string, string> = {
+    tintos: "Tintos",
+    brancos: "Brancos",
+    roses: "Rose",
+    espumantes: "Espumantes",
+    sobremesa: "Sobremesa",
+    kits: "Kits",
+  };
+
+  return (
+    <div className="min-h-screen bg-background" data-testid="admin-panel">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Wine className="h-6 w-6 text-primary" />
+            <h1 className="font-serif text-xl font-semibold">Painel Admin</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <Badge variant="secondary">{products.length} produtos</Badge>
+            <Button variant="ghost" size="icon" onClick={handleLogout} data-testid="button-admin-logout">
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl p-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-semibold">Gerenciar Produtos</h2>
+            <p className="text-sm text-muted-foreground">Adicione, edite ou remova vinhos do catalogo</p>
+          </div>
+          <Button onClick={handleNewProduct} className="gap-2" data-testid="button-new-product">
+            <Plus className="h-4 w-4" />
+            Novo Produto
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Card key={i}>
+                <CardContent className="p-4">
+                  <div className="flex gap-4">
+                    <Skeleton className="h-20 w-16 rounded-md" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-5 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                      <Skeleton className="h-4 w-1/3" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product) => (
+              <Card key={product.id} data-testid={`admin-product-${product.id}`}>
+                <CardContent className="p-4">
+                  <div className="flex gap-4">
+                    <div className="h-20 w-16 flex-shrink-0 overflow-hidden rounded-md bg-muted">
+                      <img
+                        src={product.images[0]}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col">
+                      <h3 className="font-medium line-clamp-1" data-testid={`text-admin-product-name-${product.id}`}>
+                        {product.name}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <Badge variant="secondary" className="text-xs">
+                          {categoryNames[product.category] || product.category}
+                        </Badge>
+                        {product.isNew && <Badge className="bg-primary text-primary-foreground text-xs">Novo</Badge>}
+                        {product.isSale && <Badge variant="destructive" className="text-xs">Promo</Badge>}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <span className="font-semibold text-sm">{formatPrice(product.price)}</span>
+                        {product.originalPrice && (
+                          <span className="text-xs text-muted-foreground line-through">
+                            {formatPrice(product.originalPrice)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEdit(product)}
+                      className="gap-1"
+                      data-testid={`button-edit-${product.id}`}
+                    >
+                      <Pencil className="h-3 w-3" /> Editar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(product)}
+                      className="gap-1 text-destructive"
+                      data-testid={`button-delete-${product.id}`}
+                    >
+                      <Trash2 className="h-3 w-3" /> Remover
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">
+              {editingProduct ? "Editar Produto" : "Novo Produto"}
+            </DialogTitle>
+          </DialogHeader>
+          <ProductForm
+            product={editingProduct || undefined}
+            onSave={handleSave}
+            onCancel={() => {
+              setShowForm(false);
+              setEditingProduct(null);
+            }}
+            isPending={createMutation.isPending || updateMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

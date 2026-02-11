@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, User, Heart, ShoppingBag, Menu, X } from "lucide-react";
+import { Search, ShoppingBag, Menu, X, Wine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -21,9 +21,9 @@ export function Header() {
   });
 
   const navLinks = [
-    { href: "/", label: "Início" },
+    { href: "/", label: "Inicio" },
     { href: "/produtos", label: "Todos" },
-    ...categories.slice(0, 4).map((cat) => ({
+    ...categories.filter(c => c.slug !== "promocoes").slice(0, 4).map((cat) => ({
       href: `/produtos?categoria=${cat.slug}`,
       label: cat.name,
     })),
@@ -37,7 +37,7 @@ export function Header() {
             <div className="flex flex-1 items-center gap-2">
               <Input
                 type="search"
-                placeholder="Buscar produtos..."
+                placeholder="Buscar vinhos..."
                 className="flex-1"
                 autoFocus
                 data-testid="input-search"
@@ -64,8 +64,9 @@ export function Header() {
                     <div className="flex flex-col">
                       <div className="border-b p-4">
                         <Link href="/" onClick={() => setMobileMenuOpen(false)}>
-                          <span className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-logo-mobile">
-                            ThypeStore
+                          <span className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight" data-testid="text-logo-mobile">
+                            <Wine className="h-6 w-6 text-primary" />
+                            Itamar Vinhos
                           </span>
                         </Link>
                       </div>
@@ -95,7 +96,7 @@ export function Header() {
               </div>
 
               <nav className="hidden items-center gap-6 lg:flex">
-                {navLinks.slice(0, 5).map((link) => (
+                {navLinks.map((link) => (
                   <Link key={link.href} href={link.href}>
                     <span
                       className={`text-sm transition-colors ${
@@ -112,8 +113,9 @@ export function Header() {
               </nav>
 
               <Link href="/" className="flex-1 text-center lg:flex-none">
-                <span className="font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
-                  ThypeStore
+                <span className="flex items-center justify-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
+                  <Wine className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+                  Itamar Vinhos
                 </span>
               </Link>
 
@@ -128,16 +130,6 @@ export function Header() {
                 </Button>
                 <div className="hidden sm:block">
                   <ThemeToggle />
-                </div>
-                <Link href="/wishlist">
-                  <Button variant="ghost" size="icon" data-testid="button-wishlist">
-                    <Heart className="h-5 w-5" />
-                  </Button>
-                </Link>
-                <div className="hidden sm:block">
-                  <Button variant="ghost" size="icon" data-testid="button-account">
-                    <User className="h-5 w-5" />
-                  </Button>
                 </div>
                 <Button
                   variant="ghost"

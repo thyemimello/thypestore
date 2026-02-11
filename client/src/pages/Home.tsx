@@ -46,7 +46,7 @@ export default function Home() {
         <ProductGrid
           products={newArrivals}
           title="Novidades"
-          subtitle="Peças recém-chegadas para renovar seu guarda-roupa"
+          subtitle="Vinhos recem-chegados selecionados para voce"
         />
       )}
       <LifestyleGallery />

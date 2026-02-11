@@ -1,21 +1,34 @@
-# ThypeStore - Women's Fashion E-Commerce
+# Itamar Vinhos - Wine E-Commerce Store
 
 ## Overview
 
-ThypeStore is a women's fashion e-commerce MVP built with a modern full-stack architecture. The application provides an elegant shopping experience featuring product browsing, filtering, cart management, wishlist functionality, and a responsive design optimized for both desktop and mobile devices. The design follows premium fashion e-commerce patterns inspired by brands like Reformation and Everlane.
+Itamar Vinhos is a wine e-commerce store built with a modern full-stack architecture. The application provides an elegant wine shopping experience with product browsing, filtering, cart management, WhatsApp checkout integration, and an admin panel for managing products and promotions. Located in Itajai, Santa Catarina, Brazil.
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language.
+- Preferred communication style: Simple, everyday language
+- Brand: "Itamar Vinhos" with wine-themed color palette (burgundy/wine reds)
+- WhatsApp number: 5547988658011
+- Location: Itajai, Santa Catarina
+- Admin credentials: username "admin", password "admin123"
+
+## Recent Changes
+
+- 2026-02-11: Full rebrand from fashion e-commerce to wine store
+- 2026-02-11: Wine-themed color palette (burgundy/wine reds for light and dark mode)
+- 2026-02-11: 24 wine products across 7 categories (tintos, brancos, roses, espumantes, sobremesa, kits, promocoes)
+- 2026-02-11: WhatsApp checkout flow - sends order summary to WhatsApp
+- 2026-02-11: Admin panel at /admin with login authentication and full CRUD for products
+- 2026-02-11: PostgreSQL database with Drizzle ORM for products, categories, and admin users
 
 ## System Architecture
 
 ### Frontend Architecture
 - **Framework**: React 18 with TypeScript
 - **Routing**: Wouter (lightweight React router)
-- **State Management**: React Context API for cart, wishlist, and theme state
+- **State Management**: React Context API for cart and theme state
 - **Data Fetching**: TanStack Query (React Query) for server state management
-- **Styling**: Tailwind CSS with CSS custom properties for theming
+- **Styling**: Tailwind CSS with CSS custom properties for wine theming
 - **Component Library**: shadcn/ui (Radix UI primitives with custom styling)
 - **Build Tool**: Vite with React plugin
 
@@ -23,52 +36,45 @@ Preferred communication style: Simple, everyday language.
 - **Runtime**: Node.js with Express
 - **Language**: TypeScript with ESM modules
 - **API Pattern**: RESTful JSON API under `/api` prefix
+- **Authentication**: Simple token-based admin auth with bcrypt password hashing
 - **Development**: Vite dev server integration with HMR support
 
 ### Data Layer
+- **Database**: PostgreSQL (Neon-backed)
 - **ORM**: Drizzle ORM with PostgreSQL dialect
 - **Schema**: Defined in `shared/schema.ts` using Drizzle's table definitions
 - **Validation**: Zod schemas generated via drizzle-zod
-- **Current Storage**: In-memory mock data in `server/storage.ts` (database-ready schema exists)
+- **Storage**: DatabaseStorage class in `server/storage.ts` with full CRUD
 
-### Key Design Patterns
-- **Monorepo Structure**: Client code in `/client`, server in `/server`, shared types in `/shared`
-- **Path Aliases**: `@/` maps to client source, `@shared/` maps to shared directory
-- **Theme System**: Light/dark mode with CSS custom properties and localStorage persistence
-- **Cart/Wishlist**: Client-side state with localStorage persistence
+### Key Features
+- **WhatsApp Checkout**: Cart items sent as WhatsApp message to store owner
+- **Admin Panel**: Login at /admin, manage products (add, edit, delete)
+- **Product Catalog**: 24 wines with categories, grape varieties, regions, countries
+- **Dark/Light Mode**: Full theme support with wine-inspired colors
 
 ### Project Structure
 ```
 ├── client/src/           # React frontend
 │   ├── components/       # UI components (Header, Footer, ProductCard, etc.)
 │   ├── components/ui/    # shadcn/ui base components
-│   ├── pages/            # Route pages (Home, Products, ProductDetail, Wishlist)
+│   ├── pages/            # Route pages (Home, Products, ProductDetail, Admin)
 │   ├── lib/              # Utilities, context providers, query client
 │   └── hooks/            # Custom React hooks
 ├── server/               # Express backend
-│   ├── index.ts          # Server entry point
-│   ├── routes.ts         # API route definitions
-│   └── storage.ts        # Data access layer (mock data)
+│   ├── index.ts          # Server entry point with data initialization
+│   ├── routes.ts         # API route definitions (products, admin, auth)
+│   └── storage.ts        # Database access layer with wine catalog data
 ├── shared/               # Shared code between client/server
 │   └── schema.ts         # Drizzle schema and TypeScript types
-└── migrations/           # Drizzle database migrations
 ```
 
-## External Dependencies
-
-### Database
-- **PostgreSQL**: Configured via `DATABASE_URL` environment variable
-- **Drizzle Kit**: For schema migrations (`npm run db:push`)
-
-### UI Component Libraries
-- **Radix UI**: Complete primitive component set (Dialog, Dropdown, Tabs, etc.)
-- **Embla Carousel**: Product image carousels
-- **Lucide React**: Icon library
-
-### Development Tools
-- **Vite**: Development server with HMR
-- **ESBuild**: Production server bundling
-- **TypeScript**: Type checking across the stack
-
-### Fonts (External CDN)
-- Google Fonts: Inter (body), Playfair Display (headings), DM Sans, Geist Mono
+### API Routes
+- `GET /api/products` - List all products (optional `?category=` filter)
+- `GET /api/products/:id` - Get single product
+- `GET /api/categories` - List all categories
+- `POST /api/admin/login` - Admin login (returns token)
+- `POST /api/admin/logout` - Admin logout
+- `GET /api/admin/verify` - Verify admin token
+- `POST /api/admin/products` - Create product (auth required)
+- `PATCH /api/admin/products/:id` - Update product (auth required)
+- `DELETE /api/admin/products/:id` - Delete product (auth required)

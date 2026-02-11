@@ -2,7 +2,7 @@ import { SiWhatsapp } from "react-icons/si";
 
 export function WhatsAppButton() {
   const phoneNumber = "5547988658011";
-  const message = "Olá! Vim pelo site ThypeStore e gostaria de mais informações.";
+  const message = "Ola! Vim pelo site Itamar Vinhos e gostaria de mais informacoes.";
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
   return (

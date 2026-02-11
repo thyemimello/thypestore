@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { Instagram, Facebook, Twitter, MapPin, Phone, Mail } from "lucide-react";
+import { Wine, MapPin, Phone, Mail } from "lucide-react";
+import { SiInstagram, SiWhatsapp } from "react-icons/si";
 
 export function Footer() {
   return (
@@ -8,71 +9,71 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link href="/">
-              <span className="font-serif text-2xl font-semibold">ThypeStore</span>
+              <span className="flex items-center gap-2 font-serif text-2xl font-semibold">
+                <Wine className="h-6 w-6 text-primary" />
+                Itamar Vinhos
+              </span>
             </Link>
             <p className="mt-4 text-sm text-muted-foreground">
-              Moda feminina com elegância e sofisticação. Peças exclusivas para mulheres que valorizam estilo e qualidade.
+              Os melhores vinhos selecionados para voce. Qualidade, variedade e precos especiais para todos os paladares.
             </p>
             <div className="mt-6 flex gap-4">
               <a
-                href="#"
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                 data-testid="link-instagram"
               >
-                <Instagram className="h-5 w-5" />
+                <SiInstagram className="h-5 w-5" />
               </a>
               <a
-                href="#"
+                href="https://wa.me/5547988658011"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                data-testid="link-facebook"
+                data-testid="link-whatsapp"
               >
-                <Facebook className="h-5 w-5" />
-              </a>
-              <a
-                href="#"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                data-testid="link-twitter"
-              >
-                <Twitter className="h-5 w-5" />
+                <SiWhatsapp className="h-5 w-5" />
               </a>
             </div>
           </div>
 
           <div>
-            <h3 className="font-semibold">Comprar</h3>
+            <h3 className="font-semibold">Categorias</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
-                <Link href="/produtos?categoria=vestidos">
+                <Link href="/produtos?categoria=tintos">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Vestidos
+                    Vinhos Tintos
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?categoria=blusas">
+                <Link href="/produtos?categoria=brancos">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Blusas & Tops
+                    Vinhos Brancos
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?categoria=calcas">
+                <Link href="/produtos?categoria=roses">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Calças
+                    Vinhos Rose
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?categoria=acessorios">
+                <Link href="/produtos?categoria=espumantes">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Acessórios
+                    Espumantes
                   </span>
                 </Link>
               </li>
               <li>
                 <Link href="/produtos?categoria=promocoes">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Promoções
+                    Promocoes
                   </span>
                 </Link>
               </li>
@@ -80,26 +81,21 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-semibold">Ajuda</h3>
+            <h3 className="font-semibold">Informacoes</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  FAQ
+                  Sobre Nos
                 </a>
               </li>
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Envio & Entrega
+                  Entrega
                 </a>
               </li>
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Trocas & Devoluções
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Guia de Tamanhos
+                  Politica de Troca
                 </a>
               </li>
               <li>
@@ -116,7 +112,7 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">
-                  Itajaí<br />
+                  Itajai<br />
                   Santa Catarina
                 </span>
               </li>
@@ -126,22 +122,15 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <a href="mailto:contato@thypetech.com" className="text-muted-foreground hover:text-foreground">contato@thypetech.com</a>
+                <a href="mailto:contato@itamarvinhos.com" className="text-muted-foreground hover:text-foreground">contato@itamarvinhos.com</a>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-center text-sm text-muted-foreground md:flex-row">
-          <p>&copy; 2024 ThypeStore. Todos os direitos reservados.</p>
-          <div className="flex gap-6">
-            <a href="#" className="hover:text-foreground">
-              Termos de Uso
-            </a>
-            <a href="#" className="hover:text-foreground">
-              Privacidade
-            </a>
-          </div>
+          <p>2024 Itamar Vinhos. Todos os direitos reservados.</p>
+          <p className="text-xs">Beba com moderacao. Venda proibida para menores de 18 anos.</p>
         </div>
       </div>
     </footer>

@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Heart, ShoppingBag } from "lucide-react";
+import { ShoppingBag, Wine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/lib/cart";
-import { useWishlist } from "@/lib/wishlist";
 import type { Product } from "@shared/schema";
 
 interface ProductCardProps {
@@ -14,19 +13,11 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const { addItem } = useCart();
-  const { isInWishlist, toggleItem } = useWishlist();
-  const inWishlist = isInWishlist(product.id);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addItem(product, product.sizes[0], product.colors[0]);
-  };
-
-  const handleToggleWishlist = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleItem(product.id);
+    addItem(product);
   };
 
   const formatPrice = (price: number) => {
@@ -34,30 +25,6 @@ export function ProductCard({ product }: ProductCardProps) {
       style: "currency",
       currency: "BRL",
     }).format(price);
-  };
-
-  const getColorHex = (color: string) => {
-    const colorMap: Record<string, string> = {
-      preto: "#1a1a1a",
-      branco: "#ffffff",
-      rosa: "#f9a8d4",
-      azul: "#60a5fa",
-      bege: "#d4a574",
-      nude: "#d4a574",
-      champagne: "#f7e7ce",
-      vinho: "#722f37",
-      marsala: "#722f37",
-      caramelo: "#c68e17",
-      marinho: "#1e3a5f",
-      dourado: "#ffd700",
-      prata: "#c0c0c0",
-      "verde oliva": "#556b2f",
-      "verde menta": "#98fb98",
-      cinza: "#808080",
-      "off white": "#faf9f6",
-      "rosa blush": "#de98ab",
-    };
-    return colorMap[color.toLowerCase()] || "#e5e5e5";
   };
 
   return (
@@ -70,7 +37,7 @@ export function ProductCard({ product }: ProductCardProps) {
       >
         <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-muted">
           <img
-            src={product.images[isHovered && product.images[1] ? 1 : 0]}
+            src={product.images[0]}
             alt={product.name}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             data-testid={`img-product-${product.id}`}
@@ -88,16 +55,6 @@ export function ProductCard({ product }: ProductCardProps) {
               </Badge>
             )}
           </div>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-3 top-3 bg-background/80 backdrop-blur-sm"
-            onClick={handleToggleWishlist}
-            data-testid={`button-wishlist-${product.id}`}
-          >
-            <Heart className={`h-5 w-5 ${inWishlist ? "fill-current text-destructive" : "text-muted-foreground"}`} />
-          </Button>
 
           <div
             className={`absolute bottom-0 left-0 right-0 p-3 transition-all duration-300 ${
@@ -119,6 +76,12 @@ export function ProductCard({ product }: ProductCardProps) {
           <h3 className="font-medium text-foreground line-clamp-1" data-testid={`text-product-name-${product.id}`}>
             {product.name}
           </h3>
+          {product.grape && (
+            <p className="text-xs text-muted-foreground flex items-center gap-1">
+              <Wine className="h-3 w-3" />
+              {product.grape} {product.country ? `- ${product.country}` : ""}
+            </p>
+          )}
           <div className="flex items-center gap-2">
             <span className="font-semibold text-foreground" data-testid={`text-product-price-${product.id}`}>
               {formatPrice(product.price)}
@@ -129,17 +92,9 @@ export function ProductCard({ product }: ProductCardProps) {
               </span>
             )}
           </div>
-          <div className="flex gap-1" data-testid={`colors-${product.id}`}>
-            {product.colors.slice(0, 4).map((color, index) => (
-              <div
-                key={index}
-                className="h-3 w-3 rounded-full border border-border"
-                style={{ backgroundColor: getColorHex(color) }}
-                title={color}
-                data-testid={`color-swatch-${product.id}-${index}`}
-              />
-            ))}
-          </div>
+          {product.volume && (
+            <p className="text-xs text-muted-foreground">{product.volume}</p>
+          )}
         </div>
       </div>
     </Link>

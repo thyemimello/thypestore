@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { CartProvider } from "@/lib/cart";
-import { WishlistProvider } from "@/lib/wishlist";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -13,7 +12,7 @@ import { WhatsAppButton } from "@/components/WhatsAppButton";
 import Home from "@/pages/Home";
 import Products from "@/pages/Products";
 import ProductDetail from "@/pages/ProductDetail";
-import Wishlist from "@/pages/Wishlist";
+import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,9 +21,26 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/produtos" component={Products} />
       <Route path="/produto/:id" component={ProductDetail} />
-      <Route path="/wishlist" component={Wishlist} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function AppLayout() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Header />
+      <div className="flex-1">
+        <Switch>
+          <Route path="/admin" component={Admin} />
+          <Route>
+            <Router />
+          </Route>
+        </Switch>
+      </div>
+      <Footer />
+    </div>
   );
 }
 
@@ -33,23 +49,34 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <CartProvider>
-          <WishlistProvider>
-            <TooltipProvider>
-              <div className="flex min-h-screen flex-col">
-                <Header />
-                <div className="flex-1">
-                  <Router />
-                </div>
-                <Footer />
-              </div>
-              <CartDrawer />
-              <WhatsAppButton />
-              <Toaster />
-            </TooltipProvider>
-          </WishlistProvider>
+          <TooltipProvider>
+            <AppContent />
+            <CartDrawer />
+            <WhatsAppButton />
+            <Toaster />
+          </TooltipProvider>
         </CartProvider>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+function AppContent() {
+  return (
+    <Switch>
+      <Route path="/admin">
+        <Admin />
+      </Route>
+      <Route>
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <div className="flex-1">
+            <Router />
+          </div>
+          <Footer />
+        </div>
+      </Route>
+    </Switch>
   );
 }
 

@@ -3,38 +3,38 @@ import { Link } from "wouter";
 const galleryImages = [
   {
     id: 1,
-    src: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=600&q=80",
-    alt: "Look elegante",
+    src: "https://images.unsplash.com/photo-1474722883778-792e7990302f?w=600&q=80",
+    alt: "Vinho tinto elegante",
     span: "col-span-1 row-span-1",
   },
   {
     id: 2,
-    src: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80",
-    alt: "Moda urbana",
+    src: "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?w=600&q=80",
+    alt: "Adega de vinhos",
     span: "col-span-1 row-span-2",
   },
   {
     id: 3,
-    src: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=600&q=80",
-    alt: "Estilo sofisticado",
+    src: "https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=600&q=80",
+    alt: "Vinho rose",
     span: "col-span-1 row-span-1",
   },
   {
     id: 4,
-    src: "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=600&q=80",
-    alt: "Look casual chic",
+    src: "https://images.unsplash.com/photo-1566995541428-f2246c17cda1?w=600&q=80",
+    alt: "Vinhedos",
     span: "col-span-1 row-span-1",
   },
   {
     id: 5,
-    src: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600&q=80",
-    alt: "Moda minimalista",
+    src: "https://images.unsplash.com/photo-1547595628-c61a29f496f0?w=600&q=80",
+    alt: "Degustacao de vinho",
     span: "col-span-1 row-span-1",
   },
   {
     id: 6,
-    src: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=600&q=80",
-    alt: "Elegância natural",
+    src: "https://images.unsplash.com/photo-1568213816046-0ee1c42bd559?w=600&q=80",
+    alt: "Garrafas de vinho",
     span: "col-span-1 row-span-1",
   },
 ];
@@ -45,10 +45,10 @@ export function LifestyleGallery() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
           <h2 className="font-serif text-3xl font-semibold md:text-4xl">
-            Inspire-se
+            O Mundo dos Vinhos
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Looks selecionados para inspirar seu estilo
+            Das vinhas a sua taca, uma experiencia unica
           </p>
         </div>
 
@@ -56,7 +56,7 @@ export function LifestyleGallery() {
           {galleryImages.map((image) => (
             <Link key={image.id} href="/produtos">
               <div
-                className={`group relative overflow-hidden rounded-lg cursor-pointer ${image.span}`}
+                className={`group relative overflow-hidden rounded-md cursor-pointer ${image.span}`}
                 data-testid={`gallery-image-${image.id}`}
               >
                 <div className="aspect-[3/4] h-full w-full">

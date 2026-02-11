@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, X, ShoppingBag } from "lucide-react";
+import { SiWhatsapp } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
@@ -28,6 +29,26 @@ export function CartDrawer() {
     return acc + (product?.price || 0) * item.quantity;
   }, 0);
 
+  const handleWhatsAppCheckout = () => {
+    const phoneNumber = "5547988658011";
+    let message = "Ola! Gostaria de fazer o seguinte pedido:\n\n";
+
+    items.forEach((item) => {
+      const product = products.find((p) => p.id === item.productId);
+      if (product) {
+        message += `${item.quantity}x ${product.name} - ${formatPrice(product.price * item.quantity)}\n`;
+      }
+    });
+
+    message += `\nTotal: ${formatPrice(total)}`;
+    message += "\n\nAguardo confirmacao!";
+
+    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank");
+    clearCart();
+    closeCart();
+  };
+
   return (
     <Sheet open={isOpen} onOpenChange={closeCart}>
       <SheetContent className="flex w-full flex-col sm:max-w-lg" data-testid="drawer-cart">
@@ -44,14 +65,14 @@ export function CartDrawer() {
               <ShoppingBag className="h-10 w-10 text-muted-foreground" />
             </div>
             <div>
-              <h3 className="font-medium" data-testid="text-empty-cart">Seu carrinho está vazio</h3>
+              <h3 className="font-medium" data-testid="text-empty-cart">Seu carrinho esta vazio</h3>
               <p className="text-sm text-muted-foreground">
-                Adicione produtos para continuar comprando
+                Adicione vinhos para continuar comprando
               </p>
             </div>
             <Button onClick={closeCart} asChild>
               <Link href="/produtos" data-testid="link-continue-shopping">
-                Continuar Comprando
+                Ver Vinhos
               </Link>
             </Button>
           </div>
@@ -78,7 +99,7 @@ export function CartDrawer() {
 
                   return (
                     <div
-                      key={`${item.productId}-${item.size}-${item.color}-${index}`}
+                      key={`${item.productId}-${index}`}
                       className="flex gap-4"
                       data-testid={`cart-item-${item.productId}`}
                     >
@@ -90,17 +111,17 @@ export function CartDrawer() {
                         />
                       </div>
                       <div className="flex flex-1 flex-col">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-1">
                           <div>
                             <h4 className="font-medium line-clamp-1" data-testid={`text-cart-item-name-${item.productId}`}>{product.name}</h4>
                             <p className="text-sm text-muted-foreground">
-                              {item.size} / {item.color}
+                              {product.volume}
                             </p>
                           </div>
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => removeItem(item.productId, item.size, item.color)}
+                            onClick={() => removeItem(item.productId)}
                             data-testid={`button-remove-${item.productId}`}
                           >
                             <X className="h-4 w-4" />
@@ -112,7 +133,7 @@ export function CartDrawer() {
                               variant="outline"
                               size="icon"
                               onClick={() =>
-                                updateQuantity(item.productId, item.size, item.color, item.quantity - 1)
+                                updateQuantity(item.productId, item.quantity - 1)
                               }
                               data-testid={`button-decrease-${item.productId}`}
                             >
@@ -125,7 +146,7 @@ export function CartDrawer() {
                               variant="outline"
                               size="icon"
                               onClick={() =>
-                                updateQuantity(item.productId, item.size, item.color, item.quantity + 1)
+                                updateQuantity(item.productId, item.quantity + 1)
                               }
                               data-testid={`button-increase-${item.productId}`}
                             >
@@ -150,18 +171,20 @@ export function CartDrawer() {
                   <span className="text-muted-foreground">Subtotal</span>
                   <span data-testid="text-subtotal">{formatPrice(total)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Frete</span>
-                  <span className="text-green-600" data-testid="text-shipping">Grátis</span>
-                </div>
                 <Separator />
                 <div className="flex justify-between text-lg font-semibold">
                   <span>Total</span>
                   <span data-testid="text-cart-total">{formatPrice(total)}</span>
                 </div>
               </div>
-              <Button className="w-full" size="lg" data-testid="button-checkout">
-                Finalizar Compra
+              <Button
+                className="w-full gap-2 bg-[#25D366] text-white"
+                size="lg"
+                onClick={handleWhatsAppCheckout}
+                data-testid="button-checkout-whatsapp"
+              >
+                <SiWhatsapp className="h-5 w-5" />
+                Finalizar via WhatsApp
               </Button>
               <Button
                 variant="outline"

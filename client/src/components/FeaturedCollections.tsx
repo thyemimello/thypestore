@@ -3,24 +3,24 @@ import { ArrowRight } from "lucide-react";
 
 const collections = [
   {
-    id: "vestidos",
-    name: "Vestidos",
-    description: "Elegância para todas as ocasiões",
-    image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&q=80",
-    href: "/produtos?categoria=vestidos",
+    id: "tintos",
+    name: "Vinhos Tintos",
+    description: "Tintos encorpados e elegantes",
+    image: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&q=80",
+    href: "/produtos?categoria=tintos",
   },
   {
-    id: "acessorios",
-    name: "Acessórios",
-    description: "Detalhes que fazem a diferença",
-    image: "https://images.unsplash.com/photo-1611085583191-a3b181a88401?w=800&q=80",
-    href: "/produtos?categoria=acessorios",
+    id: "espumantes",
+    name: "Espumantes",
+    description: "Para celebrar os melhores momentos",
+    image: "https://images.unsplash.com/photo-1594372365401-3b5ff14eee78?w=800&q=80",
+    href: "/produtos?categoria=espumantes",
   },
   {
     id: "promocoes",
-    name: "Promoções",
-    description: "Até 50% de desconto",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&q=80",
+    name: "Promocoes",
+    description: "Ofertas imperdíveis",
+    image: "https://images.unsplash.com/photo-1504279577054-acfeccf8fc52?w=800&q=80",
     href: "/produtos?categoria=promocoes",
   },
 ];
@@ -31,10 +31,10 @@ export function FeaturedCollections() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
           <h2 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-collections-title">
-            Explore Nossas Coleções
+            Explore Nossas Categorias
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Encontre o estilo perfeito para cada momento
+            Encontre o vinho perfeito para cada ocasiao
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export function FeaturedCollections() {
           {collections.map((collection) => (
             <Link key={collection.id} href={collection.href}>
               <div
-                className="group relative h-[400px] overflow-hidden rounded-lg cursor-pointer"
+                className="group relative h-[400px] overflow-hidden rounded-md cursor-pointer"
                 data-testid={`card-collection-${collection.id}`}
               >
                 <img

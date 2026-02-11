@@ -27,9 +27,7 @@ export default function Products() {
   const categoryFromUrl = params.get("categoria");
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(categoryFromUrl);
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [gridCols, setGridCols] = useState<3 | 4>(4);
 
@@ -56,18 +54,6 @@ export default function Products() {
       }
     }
 
-    if (selectedSizes.length > 0) {
-      result = result.filter((p) =>
-        p.sizes.some((size) => selectedSizes.includes(size))
-      );
-    }
-
-    if (selectedColors.length > 0) {
-      result = result.filter((p) =>
-        p.colors.some((color) => selectedColors.includes(color))
-      );
-    }
-
     result = result.filter(
       (p) => p.price >= priceRange[0] && p.price <= priceRange[1]
     );
@@ -88,18 +74,16 @@ export default function Products() {
     }
 
     return result;
-  }, [products, selectedCategory, selectedSizes, selectedColors, priceRange, sortBy]);
+  }, [products, selectedCategory, priceRange, sortBy]);
 
   const clearFilters = () => {
     setSelectedCategory(null);
-    setSelectedSizes([]);
-    setSelectedColors([]);
-    setPriceRange([0, 1000]);
+    setPriceRange([0, 500]);
   };
 
   const categoryTitle = selectedCategory
-    ? categories.find((c) => c.slug === selectedCategory)?.name || "Produtos"
-    : "Todos os Produtos";
+    ? categories.find((c) => c.slug === selectedCategory)?.name || "Vinhos"
+    : "Todos os Vinhos";
 
   return (
     <main className="min-h-screen py-8" data-testid="page-products">
@@ -109,19 +93,15 @@ export default function Products() {
             {categoryTitle}
           </h1>
           <p className="mt-2 text-muted-foreground" data-testid="text-product-count">
-            {filteredProducts.length} produto{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
+            {filteredProducts.length} vinho{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
           </p>
         </div>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
           <ProductFilters
             selectedCategory={selectedCategory}
-            selectedSizes={selectedSizes}
-            selectedColors={selectedColors}
             priceRange={priceRange}
             onCategoryChange={setSelectedCategory}
-            onSizeChange={setSelectedSizes}
-            onColorChange={setSelectedColors}
             onPriceChange={setPriceRange}
             onClearFilters={clearFilters}
           />
@@ -130,7 +110,7 @@ export default function Products() {
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 lg:hidden">
                 <span className="text-sm text-muted-foreground">
-                  {filteredProducts.length} produtos
+                  {filteredProducts.length} vinhos
                 </span>
               </div>
 
@@ -141,8 +121,8 @@ export default function Products() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="newest">Mais recentes</SelectItem>
-                    <SelectItem value="price-asc">Menor preço</SelectItem>
-                    <SelectItem value="price-desc">Maior preço</SelectItem>
+                    <SelectItem value="price-asc">Menor preco</SelectItem>
+                    <SelectItem value="price-desc">Maior preco</SelectItem>
                     <SelectItem value="name">Nome A-Z</SelectItem>
                   </SelectContent>
                 </Select>
@@ -183,7 +163,7 @@ export default function Products() {
             ) : filteredProducts.length === 0 ? (
               <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
                 <p className="text-lg text-muted-foreground">
-                  Nenhum produto encontrado com os filtros selecionados
+                  Nenhum vinho encontrado com os filtros selecionados
                 </p>
                 <Button variant="outline" className="mt-4" onClick={clearFilters} data-testid="button-clear-filters-empty">
                   Limpar Filtros
