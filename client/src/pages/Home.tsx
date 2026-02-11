@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
 import { FeaturedCollections } from "@/components/FeaturedCollections";
 import { ProductGrid } from "@/components/ProductGrid";
+import { PromoSection } from "@/components/PromoSection";
 import { LifestyleGallery } from "@/components/LifestyleGallery";
 import { Newsletter } from "@/components/Newsletter";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,6 +36,7 @@ export default function Home() {
   });
 
   const newArrivals = products?.filter((p) => p.isNew) || [];
+  const promoProducts = products?.filter((p) => p.isSale) || [];
 
   return (
     <main>
@@ -43,11 +45,14 @@ export default function Home() {
       {isLoading ? (
         <ProductGridSkeleton />
       ) : (
-        <ProductGrid
-          products={newArrivals}
-          title="Novidades"
-          subtitle="Vinhos recem-chegados selecionados para voce"
-        />
+        <>
+          <PromoSection products={promoProducts} />
+          <ProductGrid
+            products={newArrivals}
+            title="Novidades"
+            subtitle="Vinhos recem-chegados selecionados para voce"
+          />
+        </>
       )}
       <LifestyleGallery />
       <Newsletter />

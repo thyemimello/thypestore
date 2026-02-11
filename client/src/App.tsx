@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { CartProvider } from "@/lib/cart";
 import { Header } from "@/components/Header";
+import { PromoBanner } from "@/components/PromoBanner";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -69,6 +70,7 @@ function AppContent() {
       </Route>
       <Route>
         <div className="flex min-h-screen flex-col">
+          <PromoBanner />
           <Header />
           <div className="flex-1">
             <Router />

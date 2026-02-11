@@ -25,10 +25,12 @@ export default function Products() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const categoryFromUrl = params.get("categoria");
+  const showPromos = params.get("promocoes") === "true";
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(categoryFromUrl);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [promoOnly, setPromoOnly] = useState(showPromos);
   const [gridCols, setGridCols] = useState<3 | 4>(4);
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -43,8 +45,16 @@ export default function Products() {
     setSelectedCategory(categoryFromUrl);
   }, [categoryFromUrl]);
 
+  useEffect(() => {
+    setPromoOnly(showPromos);
+  }, [showPromos]);
+
   const filteredProducts = useMemo(() => {
     let result = [...products];
+
+    if (promoOnly) {
+      result = result.filter((p) => p.isSale);
+    }
 
     if (selectedCategory) {
       result = result.filter((p) => p.category === selectedCategory);
@@ -70,16 +80,19 @@ export default function Products() {
     }
 
     return result;
-  }, [products, selectedCategory, priceRange, sortBy]);
+  }, [products, selectedCategory, priceRange, sortBy, promoOnly]);
 
   const clearFilters = () => {
     setSelectedCategory(null);
     setPriceRange([0, 500]);
+    setPromoOnly(false);
   };
 
-  const categoryTitle = selectedCategory
-    ? categories.find((c) => c.slug === selectedCategory)?.name || "Vinhos"
-    : "Todos os Vinhos";
+  const categoryTitle = promoOnly
+    ? "Promocoes"
+    : selectedCategory
+      ? categories.find((c) => c.slug === selectedCategory)?.name || "Vinhos"
+      : "Todos os Vinhos";
 
   return (
     <main className="min-h-screen py-8" data-testid="page-products">

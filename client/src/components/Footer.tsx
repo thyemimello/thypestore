@@ -57,6 +57,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/produtos?promocoes=true">
+                  <span className="text-muted-foreground transition-colors hover:text-foreground">
+                    Promocoes
+                  </span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/produtos">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
                     Todos os Vinhos
