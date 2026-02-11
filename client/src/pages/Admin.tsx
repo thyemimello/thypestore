@@ -495,7 +495,12 @@ export default function Admin() {
       return;
     }
     window.open(`https://wa.me/${phones[index]}?text=${message}`, "_blank");
-    setSendQueue({ phones, message, index: index + 1 });
+    if (index + 1 >= phones.length) {
+      setSendQueue(null);
+      toast({ title: "Todas as mensagens foram enviadas!" });
+    } else {
+      setSendQueue({ phones, message, index: index + 1 });
+    }
   };
 
   const handleSendCatalog = () => {
