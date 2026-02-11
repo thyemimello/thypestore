@@ -89,7 +89,7 @@ export default function Products() {
   };
 
   const categoryTitle = promoOnly
-    ? "Promocoes"
+    ? "Promoções"
     : selectedCategory
       ? categories.find((c) => c.slug === selectedCategory)?.name || "Vinhos"
       : "Todos os Vinhos";

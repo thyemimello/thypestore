@@ -1489,7 +1489,7 @@ const wineCategories: Category[] = [
   },
   {
     id: "brancos",
-    name: "Vinhos Brancos & Orange",
+    name: "Vinhos Brancos e Rosé",
     slug: "brancos",
     image: "https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=600&q=80",
     description: "Brancos refrescantes, aromáticos e orange wines",

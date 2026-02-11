@@ -24,7 +24,7 @@ export function PromoSection({ products }: PromoSectionProps) {
               </div>
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-white sm:text-3xl" data-testid="text-promo-title">
-                  Promocoes Especiais
+                  Promoções Especiais
                 </h2>
                 <p className="mt-1 text-white/80">
                   Vinhos selecionados com precos imperdíveis

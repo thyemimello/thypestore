@@ -11,8 +11,8 @@ const collections = [
   },
   {
     id: "brancos",
-    name: "Vinhos Brancos & Orange",
-    description: "Brancos refrescantes, aromaticos e orange wines",
+    name: "Vinhos Brancos e Rosé",
+    description: "Brancos refrescantes, aromáticos e rosés elegantes",
     image: "https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=800&q=80",
     href: "/produtos?categoria=brancos",
   },

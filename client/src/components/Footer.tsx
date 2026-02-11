@@ -59,7 +59,7 @@ export function Footer() {
               <li>
                 <Link href="/produtos?promocoes=true">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Promocoes
+                    Promoções
                   </span>
                 </Link>
               </li>
