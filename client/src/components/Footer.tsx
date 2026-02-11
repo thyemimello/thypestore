@@ -121,13 +121,15 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-center text-sm text-muted-foreground md:flex-row">
-          <p>2024 Itamar Vinhos. Todos os direitos reservados.</p>
-          <div className="flex items-center gap-4">
+        <div className="mt-12 border-t pt-8">
+          <div className="flex flex-col items-center justify-between gap-4 text-center text-sm text-muted-foreground md:flex-row">
+            <p>2024 Itamar Vinhos. Todos os direitos reservados.</p>
             <p className="text-xs">Beba com moderacao. Venda proibida para menores de 18 anos.</p>
+          </div>
+          <div className="mt-4 flex justify-center">
             <Link href="/admin">
-              <span className="text-xs text-muted-foreground/40 transition-colors hover:text-muted-foreground" data-testid="link-admin">
-                Admin
+              <span className="text-xs text-muted-foreground/50 transition-colors hover:text-muted-foreground" data-testid="link-admin">
+                Acesso Administrativo
               </span>
             </Link>
           </div>
