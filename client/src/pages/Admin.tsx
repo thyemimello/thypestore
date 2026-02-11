@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff, Phone, MessageCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff, Phone, MessageCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -397,6 +397,8 @@ export default function Admin() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [activeTab, setActiveTab] = useState<"products" | "contacts">("products");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -669,7 +671,7 @@ export default function Admin() {
           </div>
         ) : (
           <>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold">Gerenciar Produtos</h2>
             <p className="text-sm text-muted-foreground">Adicione, edite ou remova vinhos do catalogo</p>
@@ -680,7 +682,47 @@ export default function Admin() {
           </Button>
         </div>
 
-        {isLoading ? (
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar vinho por nome..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+              data-testid="input-admin-search"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { value: "all", label: "Todos" },
+              { value: "tintos", label: "Tintos" },
+              { value: "brancos", label: "Brancos e Rosé" },
+              { value: "promo", label: "Promoções" },
+            ].map((filter) => (
+              <Button
+                key={filter.value}
+                variant={filterCategory === filter.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilterCategory(filter.value)}
+                data-testid={`filter-${filter.value}`}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {(() => {
+          const filtered = products.filter((p) => {
+            const matchesSearch = searchQuery === "" || p.name.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesFilter =
+              filterCategory === "all" ||
+              (filterCategory === "promo" ? p.isSale : p.category === filterCategory);
+            return matchesSearch && matchesFilter;
+          });
+
+          return isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <Card key={i}>
@@ -697,9 +739,17 @@ export default function Admin() {
               </Card>
             ))}
           </div>
+        ) : filtered.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center p-12 text-center">
+              <Search className="mb-3 h-12 w-12 text-muted-foreground/30" />
+              <p className="text-lg font-medium">Nenhum vinho encontrado</p>
+              <p className="mt-1 text-sm text-muted-foreground">Tente buscar com outro nome ou limpe os filtros.</p>
+            </CardContent>
+          </Card>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
+            {filtered.map((product) => (
               <Card key={product.id} data-testid={`admin-product-${product.id}`}>
                 <CardContent className="p-4">
                   <div className="flex gap-4">
@@ -755,8 +805,9 @@ export default function Admin() {
               </Card>
             ))}
           </div>
-        )}
-          </>
+        );
+        })()}
+        </>
         )}
       </main>
 
