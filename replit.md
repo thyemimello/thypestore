@@ -14,6 +14,8 @@ Itamar Vinhos is a wine e-commerce store built with a modern full-stack architec
 
 ## Recent Changes
 
+- 2026-02-11: Fixed product editing (prices, photos, descriptions) with explicit field mapping in PATCH route
+- 2026-02-11: Added updatedAt timestamp - recently edited products appear first everywhere
 - 2026-02-11: Updated wine catalog to 86 real Argentine wines from Pinot Vinhos PDF catalog
 - 2026-02-11: Categories simplified to 2: Vinhos Tintos (68 wines), Vinhos Brancos & Orange (18 wines)
 - 2026-02-11: All wines with real names and prices from catalog (R$65-480)

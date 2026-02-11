@@ -76,7 +76,11 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
         break;
       case "newest":
       default:
-        result.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+        result.sort((a, b) => {
+          const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+          const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+          return dateB - dateA;
+        });
     }
 
     return result;

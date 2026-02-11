@@ -1561,7 +1561,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProducts(): Promise<Product[]> {
-    return db.select().from(products);
+    return db.select().from(products).orderBy(desc(products.updatedAt));
   }
 
   async getProductById(id: string): Promise<Product | undefined> {
@@ -1570,7 +1570,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProductsByCategory(category: string): Promise<Product[]> {
-    return db.select().from(products).where(eq(products.category, category));
+    return db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.updatedAt));
   }
 
   async getCategories(): Promise<Category[]> {
@@ -1584,7 +1584,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined> {
-    const result = await db.update(products).set(updates).where(eq(products.id, id)).returning();
+    const result = await db.update(products).set({ ...updates, updatedAt: new Date() }).where(eq(products.id, id)).returning();
     return result[0];
   }
 

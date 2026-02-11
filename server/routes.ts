@@ -147,13 +147,31 @@ export async function registerRoutes(
 
   app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
     try {
-      const product = await storage.updateProduct(req.params.id, req.body);
+      const { name, description, price, originalPrice, category, subcategory, volume, region, grape, country, images, inStock, isNew, isSale } = req.body;
+      const updates: Record<string, any> = {};
+      if (name !== undefined) updates.name = name;
+      if (description !== undefined) updates.description = description;
+      if (price !== undefined) updates.price = Number(price);
+      if (originalPrice !== undefined) updates.originalPrice = originalPrice === null ? null : Number(originalPrice);
+      if (category !== undefined) updates.category = category;
+      if (subcategory !== undefined) updates.subcategory = subcategory;
+      if (volume !== undefined) updates.volume = volume;
+      if (region !== undefined) updates.region = region;
+      if (grape !== undefined) updates.grape = grape;
+      if (country !== undefined) updates.country = country;
+      if (images !== undefined) updates.images = Array.isArray(images) ? images : [images];
+      if (inStock !== undefined) updates.inStock = inStock;
+      if (isNew !== undefined) updates.isNew = isNew;
+      if (isSale !== undefined) updates.isSale = isSale;
+
+      const product = await storage.updateProduct(req.params.id, updates);
       if (!product) {
         return res.status(404).json({ error: "Product not found" });
       }
       res.json(product);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to update product" });
+    } catch (error: any) {
+      console.error("Failed to update product:", error);
+      res.status(500).json({ error: "Failed to update product", details: error?.message });
     }
   });
 

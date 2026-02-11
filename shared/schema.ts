@@ -18,9 +18,10 @@ export const products = pgTable("products", {
   inStock: boolean("in_stock").default(true),
   isNew: boolean("is_new").default(false),
   isSale: boolean("is_sale").default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertProductSchema = createInsertSchema(products).omit({ id: true });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, updatedAt: true });
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
 
