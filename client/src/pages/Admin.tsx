@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff, Phone, MessageCircle, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Wine, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -399,6 +399,10 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState<"products" | "contacts">("products");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
+  const [showAddContact, setShowAddContact] = useState(false);
+  const [newContactPhone, setNewContactPhone] = useState("");
+  const [newContactName, setNewContactName] = useState("");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -430,14 +434,102 @@ export default function Admin() {
       const res = await apiRequest("DELETE", `/api/admin/whatsapp-contacts/${id}`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/whatsapp-contacts"] });
+      setSelectedContacts((prev) => { const next = new Set(prev); next.delete(deletedId); return next; });
       toast({ title: "Contato removido!" });
     },
     onError: () => {
       toast({ title: "Erro ao remover contato", variant: "destructive" });
     },
   });
+
+  const createContactMutation = useMutation({
+    mutationFn: async (data: { phone: string; name: string | null }) => {
+      const res = await apiRequest("POST", "/api/admin/whatsapp-contacts", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/whatsapp-contacts"] });
+      setNewContactPhone("");
+      setNewContactName("");
+      setShowAddContact(false);
+      toast({ title: "Contato adicionado!" });
+    },
+    onError: () => {
+      toast({ title: "Erro ao adicionar contato", variant: "destructive" });
+    },
+  });
+
+  const toggleContactSelection = (id: number) => {
+    setSelectedContacts((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllContacts = () => {
+    if (selectedContacts.size === contacts.length) {
+      setSelectedContacts(new Set());
+    } else {
+      setSelectedContacts(new Set(contacts.map((c) => c.id)));
+    }
+  };
+
+  const getSelectedPhones = () => {
+    return contacts.filter((c) => selectedContacts.has(c.id)).map((c) => c.phone.replace(/\D/g, ""));
+  };
+
+  const [sendQueue, setSendQueue] = useState<{ phones: string[]; message: string; index: number } | null>(null);
+
+  const openNextWhatsApp = (phones: string[], message: string, index: number) => {
+    if (index >= phones.length) {
+      setSendQueue(null);
+      toast({ title: "Todas as mensagens foram enviadas!" });
+      return;
+    }
+    window.open(`https://wa.me/${phones[index]}?text=${message}`, "_blank");
+    setSendQueue({ phones, message, index: index + 1 });
+  };
+
+  const handleSendCatalog = () => {
+    const phones = getSelectedPhones();
+    if (phones.length === 0) {
+      toast({ title: "Selecione pelo menos um contato", variant: "destructive" });
+      return;
+    }
+    const siteUrl = window.location.origin;
+    const message = encodeURIComponent(
+      `Ola! Confira nosso catalogo completo de vinhos argentinos:\n${siteUrl}/produtos\n\nItamar Vinhos - Os melhores vinhos argentinos em Itajai!`
+    );
+    openNextWhatsApp(phones, message, 0);
+  };
+
+  const handleSendPromo = () => {
+    const phones = getSelectedPhones();
+    if (phones.length === 0) {
+      toast({ title: "Selecione pelo menos um contato", variant: "destructive" });
+      return;
+    }
+    const siteUrl = window.location.origin;
+    const message = encodeURIComponent(
+      `Ola! Temos promocoes especiais para voce!\nConfira nossos vinhos com desconto:\n${siteUrl}/produtos?promocoes=true\n\nAproveite, por tempo limitado!\nItamar Vinhos`
+    );
+    openNextWhatsApp(phones, message, 0);
+  };
+
+  const handleAddContact = () => {
+    if (!newContactPhone.trim()) {
+      toast({ title: "Informe o numero do WhatsApp", variant: "destructive" });
+      return;
+    }
+    createContactMutation.mutate({
+      phone: newContactPhone.trim(),
+      name: newContactName.trim() || null,
+    });
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: ProductFormData) => {
@@ -584,10 +676,100 @@ export default function Admin() {
       <main className="mx-auto max-w-7xl p-4">
         {activeTab === "contacts" ? (
           <div>
-            <div className="mb-6">
-              <h2 className="text-2xl font-semibold">Contatos WhatsApp</h2>
-              <p className="text-sm text-muted-foreground">Números de WhatsApp recebidos pelo site</p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-semibold">Contatos WhatsApp</h2>
+                <p className="text-sm text-muted-foreground">Gerencie contatos e envie mensagens via WhatsApp</p>
+              </div>
+              <Button onClick={() => setShowAddContact(!showAddContact)} className="gap-2" data-testid="button-add-contact">
+                <UserPlus className="h-4 w-4" />
+                Novo Contato
+              </Button>
             </div>
+
+            {showAddContact && (
+              <Card className="mb-4">
+                <CardContent className="p-4">
+                  <h3 className="mb-3 font-medium">Adicionar Contato</h3>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="flex-1">
+                      <Label htmlFor="contact-phone" className="text-sm">WhatsApp *</Label>
+                      <Input
+                        id="contact-phone"
+                        placeholder="(47) 99999-9999"
+                        value={newContactPhone}
+                        onChange={(e) => setNewContactPhone(e.target.value)}
+                        data-testid="input-new-contact-phone"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="contact-name" className="text-sm">Nome (opcional)</Label>
+                      <Input
+                        id="contact-name"
+                        placeholder="Nome do contato"
+                        value={newContactName}
+                        onChange={(e) => setNewContactName(e.target.value)}
+                        data-testid="input-new-contact-name"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleAddContact}
+                        disabled={createContactMutation.isPending}
+                        data-testid="button-save-contact"
+                      >
+                        <Save className="mr-1 h-4 w-4" />
+                        Salvar
+                      </Button>
+                      <Button variant="outline" onClick={() => { setShowAddContact(false); setNewContactPhone(""); setNewContactName(""); }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {selectedContacts.size > 0 && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border bg-muted/50 p-3">
+                <span className="text-sm font-medium">{selectedContacts.size} selecionado(s)</span>
+                <Separator orientation="vertical" className="h-5" />
+                <Button size="sm" variant="outline" className="gap-1" onClick={handleSendCatalog} disabled={!!sendQueue} data-testid="button-send-catalog">
+                  <Send className="h-3 w-3" />
+                  Enviar Catalogo
+                </Button>
+                <Button size="sm" variant="outline" className="gap-1" onClick={handleSendPromo} disabled={!!sendQueue} data-testid="button-send-promo">
+                  <Percent className="h-3 w-3" />
+                  Enviar Promocao
+                </Button>
+                <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => setSelectedContacts(new Set())} data-testid="button-clear-selection">
+                  <X className="h-3 w-3" />
+                  Limpar
+                </Button>
+              </div>
+            )}
+
+            {sendQueue && sendQueue.index < sendQueue.phones.length && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-green-600/30 bg-green-600/5 p-3">
+                <MessageCircle className="h-4 w-4 text-green-600" />
+                <span className="text-sm font-medium">
+                  Enviado {sendQueue.index} de {sendQueue.phones.length}
+                </span>
+                <Button
+                  size="sm"
+                  className="gap-1"
+                  onClick={() => openNextWhatsApp(sendQueue.phones, sendQueue.message, sendQueue.index)}
+                  data-testid="button-send-next"
+                >
+                  <Send className="h-3 w-3" />
+                  Proximo contato
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setSendQueue(null)} data-testid="button-cancel-send">
+                  Cancelar
+                </Button>
+              </div>
+            )}
+
             {contactsLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -607,23 +789,42 @@ export default function Admin() {
                 <CardContent className="flex flex-col items-center justify-center p-12 text-center">
                   <MessageCircle className="mb-3 h-12 w-12 text-muted-foreground/30" />
                   <p className="text-lg font-medium">Nenhum contato ainda</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Quando alguém deixar o WhatsApp no site, aparecerá aqui.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Adicione contatos manualmente ou espere alguem deixar o WhatsApp no site.</p>
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
+                <div className="flex items-center gap-3 px-2 pb-1">
+                  <button onClick={toggleAllContacts} className="text-muted-foreground" data-testid="button-select-all-contacts">
+                    {selectedContacts.size === contacts.length ? (
+                      <CheckSquare className="h-5 w-5 text-primary" />
+                    ) : (
+                      <Square className="h-5 w-5" />
+                    )}
+                  </button>
+                  <span className="text-xs text-muted-foreground">
+                    {selectedContacts.size === contacts.length ? "Desmarcar todos" : "Selecionar todos"}
+                  </span>
+                </div>
                 {contacts.map((contact) => (
                   <Card key={contact.id} data-testid={`contact-${contact.id}`}>
-                    <CardContent className="flex items-center gap-4 p-4">
+                    <CardContent className="flex items-center gap-3 p-4">
+                      <button onClick={() => toggleContactSelection(contact.id)} data-testid={`checkbox-contact-${contact.id}`}>
+                        {selectedContacts.has(contact.id) ? (
+                          <CheckSquare className="h-5 w-5 text-primary" />
+                        ) : (
+                          <Square className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </button>
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-600/10">
                         <Phone className="h-5 w-5 text-green-600" />
                       </div>
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium" data-testid={`text-contact-phone-${contact.id}`}>
                           {contact.phone}
                         </p>
                         {contact.name && (
-                          <p className="text-sm text-muted-foreground" data-testid={`text-contact-name-${contact.id}`}>
+                          <p className="text-sm text-muted-foreground truncate" data-testid={`text-contact-name-${contact.id}`}>
                             {contact.name}
                           </p>
                         )}

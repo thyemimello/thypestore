@@ -76,6 +76,19 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/whatsapp-contacts", requireAdmin, async (req, res) => {
+    try {
+      const { phone, name } = req.body;
+      if (!phone || typeof phone !== "string") {
+        return res.status(400).json({ error: "Phone is required" });
+      }
+      const contact = await storage.createWhatsappContact({ phone, name: name || null });
+      res.json(contact);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to save contact" });
+    }
+  });
+
   app.delete("/api/admin/whatsapp-contacts/:id", requireAdmin, async (req, res) => {
     try {
       const deleted = await storage.deleteWhatsappContact(parseInt(req.params.id));
