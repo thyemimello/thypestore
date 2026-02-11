@@ -1530,14 +1530,16 @@ export class DatabaseStorage implements IStorage {
     }
 
     const existingAdmin = await this.getUserByUsername("admin");
+    const hashedPassword = await bcrypt.hash("Senha123@Xavier", 10);
     if (!existingAdmin) {
-      const hashedPassword = await bcrypt.hash("admin123", 10);
       await db.insert(users).values({
         id: randomUUID(),
         username: "admin",
         password: hashedPassword,
         isAdmin: true,
       });
+    } else {
+      await db.update(users).set({ password: hashedPassword }).where(eq(users.username, "admin"));
     }
   }
 
