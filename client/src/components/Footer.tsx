@@ -28,7 +28,7 @@ export function Footer() {
                 <SiInstagram className="h-5 w-5" />
               </a>
               <a
-                href="https://wa.me/5547988658011"
+                href="https://wa.me/5547971122900"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
@@ -104,7 +104,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <a href="tel:+5547988658011" className="text-muted-foreground hover:text-foreground">(47) 98865-8011</a>
+                <a href="tel:+5547971122900" className="text-muted-foreground hover:text-foreground">(47) 9711-2900</a>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-muted-foreground" />

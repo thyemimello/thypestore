@@ -30,7 +30,7 @@ export function CartDrawer() {
   }, 0);
 
   const handleWhatsAppCheckout = () => {
-    const phoneNumber = "5547988658011";
+    const phoneNumber = "5547971122900";
     let message = "Ola! Gostaria de fazer o seguinte pedido:\n\n";
 
     items.forEach((item) => {
