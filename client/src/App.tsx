@@ -20,7 +20,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/produtos" component={Products} />
+      <Route path="/produtos">{() => <Products />}</Route>
+      <Route path="/promocoes">{() => <Products forcePromo />}</Route>
       <Route path="/produto/:id" component={ProductDetail} />
       <Route path="/admin" component={Admin} />
       <Route component={NotFound} />

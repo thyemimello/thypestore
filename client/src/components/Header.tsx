@@ -27,7 +27,7 @@ export function Header() {
       href: `/produtos?categoria=${cat.slug}`,
       label: cat.name,
     })),
-    { href: "/produtos?promocoes=true", label: "Promoções" },
+    { href: "/promocoes", label: "Promoções" },
   ];
 
   return (

@@ -21,11 +21,11 @@ function ProductSkeleton() {
   );
 }
 
-export default function Products() {
+export default function Products({ forcePromo }: { forcePromo?: boolean }) {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const categoryFromUrl = params.get("categoria");
-  const showPromos = params.get("promocoes") === "true";
+  const showPromos = params.get("promocoes") === "true" || !!forcePromo;
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(categoryFromUrl);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
@@ -110,8 +110,10 @@ export default function Products() {
           <ProductFilters
             selectedCategory={selectedCategory}
             priceRange={priceRange}
+            promoOnly={promoOnly}
             onCategoryChange={setSelectedCategory}
             onPriceChange={setPriceRange}
+            onPromoChange={setPromoOnly}
             onClearFilters={clearFilters}
           />
 

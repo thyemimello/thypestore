@@ -12,16 +12,20 @@ import type { Category } from "@shared/schema";
 interface ProductFiltersProps {
   selectedCategory: string | null;
   priceRange: [number, number];
+  promoOnly: boolean;
   onCategoryChange: (category: string | null) => void;
   onPriceChange: (range: [number, number]) => void;
+  onPromoChange: (promo: boolean) => void;
   onClearFilters: () => void;
 }
 
 export function ProductFilters({
   selectedCategory,
   priceRange,
+  promoOnly,
   onCategoryChange,
   onPriceChange,
+  onPromoChange,
   onClearFilters,
 }: ProductFiltersProps) {
   const [openSections, setOpenSections] = useState({
@@ -36,7 +40,8 @@ export function ProductFilters({
   const hasActiveFilters =
     selectedCategory ||
     priceRange[0] > 0 ||
-    priceRange[1] < 1000;
+    priceRange[1] < 1000 ||
+    promoOnly;
 
   const FilterContent = () => (
     <div className="space-y-6" data-testid="filters-content">
@@ -51,6 +56,18 @@ export function ProductFilters({
           Limpar Filtros
         </Button>
       )}
+
+      <div className="flex items-center gap-2 py-2">
+        <Checkbox
+          id="promo-filter"
+          checked={promoOnly}
+          onCheckedChange={(v) => onPromoChange(!!v)}
+          data-testid="checkbox-promo-only"
+        />
+        <Label htmlFor="promo-filter" className="text-sm cursor-pointer font-medium">
+          Somente Promocoes
+        </Label>
+      </div>
 
       <Collapsible
         open={openSections.category}

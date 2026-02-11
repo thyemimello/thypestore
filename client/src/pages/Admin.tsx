@@ -427,6 +427,10 @@ export default function Admin() {
   const { data: contacts = [], isLoading: contactsLoading } = useQuery<WhatsappContact[]>({
     queryKey: ["/api/admin/whatsapp-contacts"],
     enabled: !!token && activeTab === "contacts",
+    queryFn: async () => {
+      const res = await apiRequest("GET", "/api/admin/whatsapp-contacts");
+      return res.json();
+    },
   });
 
   const deleteContactMutation = useMutation({
@@ -515,7 +519,7 @@ export default function Admin() {
     }
     const siteUrl = window.location.origin;
     const message = encodeURIComponent(
-      `Ola! Temos promocoes especiais para voce!\nConfira nossos vinhos com desconto:\n${siteUrl}/produtos?promocoes=true\n\nAproveite, por tempo limitado!\nItamar Vinhos`
+      `Ola! Temos promocoes especiais para voce!\nConfira nossos vinhos com desconto:\n${siteUrl}/promocoes\n\nAproveite, por tempo limitado!\nItamar Vinhos`
     );
     openNextWhatsApp(phones, message, 0);
   };
