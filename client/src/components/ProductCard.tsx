@@ -69,6 +69,15 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-1.5 bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-200 active:scale-[0.98] [@media(hover:hover)]:translate-y-full [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100"
+            data-testid={`button-quick-add-${product.id}`}
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Adicionar
+          </button>
         </div>
 
         <div className="mt-2.5 space-y-1 sm:mt-3">
@@ -89,16 +98,6 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-xs text-muted-foreground">{product.volume}</p>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={handleQuickAdd}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
-          data-testid={`button-quick-add-${product.id}`}
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.5} />
-          Adicionar
-        </button>
       </div>
     </Link>
   );
