@@ -99,8 +99,64 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
       : "Todo o Cardápio";
 
   return (
-    <main className="min-h-screen py-8" data-testid="page-products">
-      <div className="mx-auto max-w-7xl px-4">
+    <main className="min-h-screen pb-8" data-testid="page-products">
+      <div className="sticky top-16 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-3">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory(null);
+              setPromoOnly(false);
+            }}
+            aria-pressed={!selectedCategory && !promoOnly}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors active:scale-95 ${
+              !selectedCategory && !promoOnly
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background text-muted-foreground"
+            }`}
+            data-testid="chip-category-all"
+          >
+            Todos
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => {
+                setSelectedCategory(selectedCategory === cat.slug ? null : cat.slug);
+                setPromoOnly(false);
+              }}
+              aria-pressed={selectedCategory === cat.slug}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors active:scale-95 ${
+                selectedCategory === cat.slug
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground"
+              }`}
+              data-testid={`chip-category-${cat.slug}`}
+            >
+              {cat.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setPromoOnly(true);
+              setSelectedCategory(null);
+            }}
+            aria-pressed={promoOnly}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors active:scale-95 ${
+              promoOnly
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background text-muted-foreground"
+            }`}
+            data-testid="chip-category-promo"
+          >
+            Ofertas
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 pt-8">
         <div className="mb-8">
           <h1 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-page-title">
             {categoryTitle}
@@ -178,7 +234,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
             ) : filteredProducts.length === 0 ? (
               <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
                 <p className="text-lg text-muted-foreground">
-                  Nenhum vinho encontrado com os filtros selecionados
+                  Nenhum item encontrado com os filtros selecionados
                 </p>
                 <Button variant="outline" className="mt-4" onClick={clearFilters} data-testid="button-clear-filters-empty">
                   Limpar Filtros

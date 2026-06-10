@@ -90,7 +90,7 @@ export default function ProductDetail() {
     .slice(0, 4);
 
   return (
-    <main className="min-h-screen py-8" data-testid="page-product-detail">
+    <main className="min-h-screen py-8 pb-28 lg:pb-8" data-testid="page-product-detail">
       <div className="mx-auto max-w-7xl px-4">
         <Link href="/produtos">
           <Button variant="ghost" className="mb-6 gap-2" data-testid="button-back">
@@ -229,7 +229,7 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="hidden gap-3 lg:flex">
               <Button
                 size="lg"
                 className="flex-1"
@@ -272,6 +272,27 @@ export default function ProductDetail() {
             </div>
           </section>
         )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+        <div className="mx-auto flex max-w-7xl items-center gap-3">
+          <div className="flex flex-col leading-tight">
+            <span className="text-lg font-bold" data-testid="text-sticky-price">
+              {formatPrice(product.price * quantity)}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {quantity} {quantity > 1 ? "itens" : "item"}
+            </span>
+          </div>
+          <Button
+            size="lg"
+            className="flex-1"
+            onClick={handleAddToCart}
+            data-testid="button-add-to-cart-mobile"
+          >
+            Adicionar ao Carrinho
+          </Button>
+        </div>
       </div>
     </main>
   );

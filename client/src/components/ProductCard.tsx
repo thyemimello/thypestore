@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { Link } from "wouter";
-import { ShoppingBag, Wine } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/lib/cart";
+import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
 
 interface ProductCardProps {
@@ -11,13 +10,17 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const { addItem } = useCart();
+  const { toast } = useToast();
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     addItem(product);
+    toast({
+      title: "Adicionado ao carrinho",
+      description: `${product.name} foi adicionado.`,
+    });
   };
 
   const formatPrice = (price: number) => {
@@ -31,14 +34,13 @@ export function ProductCard({ product }: ProductCardProps) {
     <Link href={`/produto/${product.id}`}>
       <div
         className="group relative cursor-pointer"
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
         data-testid={`card-product-${product.id}`}
       >
-        <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-muted">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-muted sm:aspect-[4/5]">
           <img
             src={product.images[0]}
             alt={product.name}
+            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             data-testid={`img-product-${product.id}`}
           />
@@ -54,7 +56,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
 
-          <div className="absolute left-3 top-3 flex flex-col gap-2">
+          <div className="absolute left-2.5 top-2.5 flex flex-col gap-1.5 sm:left-3 sm:top-3">
             {product.isNew && (
               <Badge className="bg-primary text-primary-foreground" data-testid={`badge-new-${product.id}`}>
                 Novo
@@ -67,38 +69,27 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
 
-          <div
-            className={`absolute bottom-0 left-0 right-0 p-3 transition-all duration-300 ${
-              isHovered ? "visible translate-y-0 opacity-100" : "invisible translate-y-4 opacity-0"
-            }`}
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            aria-label={`Adicionar ${product.name} ao carrinho`}
+            className="absolute bottom-2.5 right-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-200 hover:scale-105 active:scale-90 sm:h-11 sm:w-11"
+            data-testid={`button-quick-add-${product.id}`}
           >
-            <Button
-              className="w-full gap-2"
-              onClick={handleQuickAdd}
-              data-testid={`button-quick-add-${product.id}`}
-            >
-              <ShoppingBag className="h-4 w-4" />
-              Adicionar
-            </Button>
-          </div>
+            <Plus className="h-5 w-5" strokeWidth={2.5} />
+          </button>
         </div>
 
-        <div className="mt-3 space-y-1">
-          <h3 className="font-medium text-foreground line-clamp-1" data-testid={`text-product-name-${product.id}`}>
+        <div className="mt-2.5 space-y-1 sm:mt-3">
+          <h3 className="text-sm font-medium leading-snug text-foreground line-clamp-2 sm:text-base sm:line-clamp-1" data-testid={`text-product-name-${product.id}`}>
             {product.name}
           </h3>
-          {product.grape && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <Wine className="h-3 w-3" />
-              {product.grape} {product.country ? `- ${product.country}` : ""}
-            </p>
-          )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-semibold text-foreground" data-testid={`text-product-price-${product.id}`}>
               {formatPrice(product.price)}
             </span>
             {product.originalPrice && (
-              <span className="text-sm text-muted-foreground line-through" data-testid={`text-product-original-price-${product.id}`}>
+              <span className="text-xs text-muted-foreground line-through sm:text-sm" data-testid={`text-product-original-price-${product.id}`}>
                 {formatPrice(product.originalPrice)}
               </span>
             )}
