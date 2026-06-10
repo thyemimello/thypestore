@@ -53,7 +53,7 @@ export function CartDrawer() {
   };
 
   const handleWhatsAppOnly = () => {
-    const phoneNumber = "5547997112900";
+    const phoneNumber = "5547988140013";
     let message = "Olá! Gostaria de fazer o seguinte pedido:\n\n";
     items.forEach((item) => {
       const product = products.find((p) => p.id === item.productId);
@@ -107,7 +107,7 @@ export function CartDrawer() {
       });
       const order = await res.json();
 
-      const phoneNumber = "5547997112900";
+      const phoneNumber = "5547988140013";
       let message = `Olá! Novo pedido #${order.id.slice(0, 8).toUpperCase()}\n\n`;
       message += `👤 ${form.customerName}\n`;
       if (form.customerPhone) message += `📱 ${form.customerPhone}\n`;
