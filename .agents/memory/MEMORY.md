@@ -1,0 +1,1 @@
+- [Data seed lifecycle](data-seed-lifecycle.md) — products/categories are wiped & reseeded on every startup; only seed-array or separate idempotent tables (e.g. settings) persist admin edits.

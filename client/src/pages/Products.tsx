@@ -44,6 +44,11 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
     queryKey: ["/api/products/popular"],
   });
 
+  const { data: settings } = useQuery<{ popularMode: string }>({
+    queryKey: ["/api/settings"],
+  });
+  const popularMode = settings?.popularMode || "manual";
+
   useEffect(() => {
     setSelectedCategory(categoryFromUrl);
   }, [categoryFromUrl]);
@@ -61,6 +66,11 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
 
     if (selectedCategory) {
       result = result.filter((p) => p.category === selectedCategory);
+    }
+
+    const isMaisPedidos = !selectedCategory && !promoOnly;
+    if (isMaisPedidos && sortBy === "popular" && popularMode === "manual") {
+      result = result.filter((p) => p.featured);
     }
 
     switch (sortBy) {
@@ -93,7 +103,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
     }
 
     return result;
-  }, [products, selectedCategory, sortBy, promoOnly, orderCounts]);
+  }, [products, selectedCategory, sortBy, promoOnly, orderCounts, popularMode]);
 
   const clearFilters = () => {
     setSelectedCategory(null);

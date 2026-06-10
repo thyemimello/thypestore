@@ -56,7 +56,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"c02", name:"Cappuccino Cremoso",
     description:"Espresso encorpado com leite vaporizado e espuma fina e aveludada. Equilíbrio perfeito entre café e cremosidade. Servido quentinho.",
     price:14, originalPrice:null, category:"cafes", subcategory:"cappuccino", volume:"180ml", region:null, grape:null, country:null,
-    images:[IMG.cappuccino], inStock:true, isNew:false, isSale:false },
+    images:[IMG.cappuccino], inStock:true, isNew:false, isSale:false, featured:true },
   { id:"c03", name:"Latte Macchiato",
     description:"Leite vaporizado com espuma suave e espresso. Sabor delicado, textura cremosa. Perfeito para a tarde.",
     price:16, originalPrice:null, category:"cafes", subcategory:"latte", volume:"300ml", region:null, grape:null, country:null,
@@ -64,7 +64,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"c04", name:"Mocha Especial",
     description:"Espresso com chocolate belga, leite vaporizado e chantilly artesanal. Uma experiência indulgente de café e chocolate em cada gole.",
     price:18, originalPrice:22, category:"cafes", subcategory:"mocha", volume:"300ml", region:null, grape:null, country:null,
-    images:[IMG.mocha], inStock:true, isNew:false, isSale:true },
+    images:[IMG.mocha], inStock:true, isNew:false, isSale:true, featured:true },
   { id:"c05", name:"Cold Brew",
     description:"Café extraído a frio por 12 horas. Sabor suave, levemente adocicado e com baixa acidez. Servido com gelo.",
     price:16, originalPrice:null, category:"cafes", subcategory:"cold-brew", volume:"300ml", region:null, grape:null, country:null,
@@ -98,7 +98,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"d02", name:"Torta de Limão",
     description:"Massa amanteigada crocante com creme de limão siciliano e merengue tostado na hora. Irresistível.",
     price:18, originalPrice:22, category:"doces", subcategory:"torta", volume:"150g", region:null, grape:null, country:null,
-    images:[IMG.tortaLimao], inStock:true, isNew:false, isSale:true },
+    images:[IMG.tortaLimao], inStock:true, isNew:false, isSale:true, featured:true },
   { id:"d03", name:"Bolo de Cenoura",
     description:"Clássico bolo de cenoura fofo com cobertura de chocolate brigadeiro. Feito com cenouras frescas todo dia.",
     price:14, originalPrice:null, category:"doces", subcategory:"bolo", volume:"120g", region:null, grape:null, country:null,
@@ -106,7 +106,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"d04", name:"Cheesecake de Morango",
     description:"Base de biscoito amanteigado, recheio cremoso de cream cheese e calda fresca de morango. Sofisticado.",
     price:22, originalPrice:null, category:"doces", subcategory:"cheesecake", volume:"160g", region:null, grape:null, country:null,
-    images:[IMG.cheesecake], inStock:true, isNew:true, isSale:false },
+    images:[IMG.cheesecake], inStock:true, isNew:true, isSale:false, featured:true },
   { id:"d05", name:"Brownie de Chocolate",
     description:"Brownie intenso de chocolate belga com nozes tostadas. Denso, úmido e fudgy. Servido morno.",
     price:14, originalPrice:null, category:"doces", subcategory:"brownie", volume:"100g", region:null, grape:null, country:null,
@@ -128,7 +128,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"s01", name:"Pão de Queijo",
     description:"Pão de queijo mineiro tradicional com polvilho azedo e queijo meia-cura. Crocante por fora e puxento por dentro.",
     price:8, originalPrice:null, category:"salgados", subcategory:"pao-queijo", volume:"80g", region:null, grape:null, country:null,
-    images:[IMG.paoQueijo], inStock:true, isNew:false, isSale:false },
+    images:[IMG.paoQueijo], inStock:true, isNew:false, isSale:false, featured:true },
   { id:"s02", name:"Quiche de Alho-Poró",
     description:"Quiche francesa com massa amanteigada, recheio de alho-poró e queijo gruyère. Elegante e sofisticada.",
     price:18, originalPrice:null, category:"salgados", subcategory:"quiche", volume:"200g", region:null, grape:null, country:null,
@@ -148,7 +148,7 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"s06", name:"Empada de Frango",
     description:"Empada artesanal com massa crocante e recheio de frango com catupiry e azeitonas. Assada fresquinha.",
     price:12, originalPrice:null, category:"salgados", subcategory:"empada", volume:"120g", region:null, grape:null, country:null,
-    images:[IMG.empada], inStock:true, isNew:false, isSale:false },
+    images:[IMG.empada], inStock:true, isNew:false, isSale:false, featured:true },
   { id:"s07", name:"Tábua de Frios",
     description:"Queijos artesanais, frios especiais, frutas frescas, geleias e torradinhas. Perfeita para compartilhar.",
     price:48, originalPrice:null, category:"salgados", subcategory:"tabua", volume:"400g", region:null, grape:null, country:null,
@@ -162,11 +162,11 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
   { id:"b02", name:"Limonada Suíça",
     description:"Limão siciliano batido com leite condensado e gelo. Cremosa, cítrica e refrescante. Clássico que nunca decepciona.",
     price:14, originalPrice:null, category:"bebidas", subcategory:"limonada", volume:"400ml", region:null, grape:null, country:null,
-    images:[IMG.limonada], inStock:true, isNew:false, isSale:false },
+    images:[IMG.limonada], inStock:true, isNew:false, isSale:false, featured:true },
   { id:"b03", name:"Smoothie de Morango",
     description:"Morango, iogurte grego e mel. Batido cremoso, nutritivo e delicioso. Perfeito para um café da manhã completo.",
     price:18, originalPrice:22, category:"bebidas", subcategory:"smoothie", volume:"400ml", region:null, grape:null, country:null,
-    images:[IMG.smoothie], inStock:true, isNew:false, isSale:true },
+    images:[IMG.smoothie], inStock:true, isNew:false, isSale:true, featured:true },
   { id:"b04", name:"Chá Gelado de Pêssego",
     description:"Chá preto com pêssego fresco, servido gelado com hortelã. Refrescante e levemente adocicado.",
     price:12, originalPrice:null, category:"bebidas", subcategory:"cha", volume:"400ml", region:null, grape:null, country:null,
@@ -210,10 +210,16 @@ export interface IStorage {
   getTableByNumber(number: string): Promise<Table | undefined>;
   createTable(table: InsertTable): Promise<Table>;
   deleteTable(id: string): Promise<boolean>;
+  getSetting(key: string): Promise<string | undefined>;
+  setSetting(key: string, value: string): Promise<void>;
 }
 
 async function initializeData() {
   try {
+    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT false`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+    await pool.query(`INSERT INTO settings (key, value) VALUES ('popular_mode', 'manual') ON CONFLICT (key) DO NOTHING`);
+
     await db.delete(categories);
     await db.insert(categories).values(cafeCategories);
 
@@ -372,6 +378,17 @@ class DatabaseStorage implements IStorage {
   async deleteTable(id: string): Promise<boolean> {
     const result = await db.delete(tables).where(eq(tables.id, id)).returning();
     return result.length > 0;
+  }
+  async getSetting(key: string): Promise<string | undefined> {
+    const result = await pool.query(`SELECT value FROM settings WHERE key = $1`, [key]);
+    return result.rows[0]?.value;
+  }
+  async setSetting(key: string, value: string): Promise<void> {
+    await pool.query(
+      `INSERT INTO settings (key, value) VALUES ($1, $2)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [key, value]
+    );
   }
   private mapOrder(row: any): Order {
     return {

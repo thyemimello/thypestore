@@ -18,6 +18,7 @@ export const products = pgTable("products", {
   inStock: boolean("in_stock").default(true),
   isNew: boolean("is_new").default(false),
   isSale: boolean("is_sale").default(false),
+  featured: boolean("featured").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -34,6 +35,13 @@ export const categories = pgTable("categories", {
 });
 
 export type Category = typeof categories.$inferSelect;
+
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+export type Setting = typeof settings.$inferSelect;
 
 export interface CartItem {
   productId: string;

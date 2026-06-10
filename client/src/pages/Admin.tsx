@@ -33,6 +33,7 @@ interface ProductFormData {
   inStock: boolean;
   isNew: boolean;
   isSale: boolean;
+  featured: boolean;
 }
 
 const emptyForm: ProductFormData = {
@@ -50,6 +51,7 @@ const emptyForm: ProductFormData = {
   inStock: true,
   isNew: false,
   isSale: false,
+  featured: false,
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: any; next?: string; nextLabel?: string }> = {
@@ -155,6 +157,7 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
       inStock: product.inStock ?? true,
       isNew: product.isNew ?? false,
       isSale: product.isSale ?? false,
+      featured: product.featured ?? false,
     } : emptyForm
   );
 
@@ -228,6 +231,7 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
         <div className="flex items-center gap-2"><Switch checked={form.inStock} onCheckedChange={(v) => updateField("inStock", v)} data-testid="switch-in-stock" /><Label>Disponível</Label></div>
         <div className="flex items-center gap-2"><Switch checked={form.isNew} onCheckedChange={(v) => updateField("isNew", v)} data-testid="switch-is-new" /><Label>Novidade</Label></div>
         <div className="flex items-center gap-2"><Switch checked={form.isSale} onCheckedChange={(v) => updateField("isSale", v)} data-testid="switch-is-sale" /><Label>Promoção</Label></div>
+        <div className="flex items-center gap-2"><Switch checked={form.featured} onCheckedChange={(v) => updateField("featured", v)} data-testid="switch-featured" /><Label>Mais Pedido</Label></div>
       </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={onCancel} data-testid="button-cancel-form">Cancelar</Button>
@@ -489,6 +493,17 @@ export default function Admin() {
     onError: () => toast({ title: "Erro ao remover produto", variant: "destructive" }),
   });
 
+  const { data: settings } = useQuery<{ popularMode: string }>({
+    queryKey: ["/api/settings"],
+  });
+  const popularMode = settings?.popularMode || "manual";
+
+  const settingsMutation = useMutation({
+    mutationFn: async (mode: "manual" | "auto") => { const res = await apiRequest("PATCH", "/api/admin/settings", { popularMode: mode }); return res.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/settings"] }); toast({ title: "Modo de 'Mais Pedidos' atualizado!" }); },
+    onError: () => toast({ title: "Erro ao atualizar modo", variant: "destructive" }),
+  });
+
   const handleLogout = async () => {
     if (token) await fetch("/api/admin/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     localStorage.removeItem("admin-token");
@@ -653,6 +668,39 @@ export default function Admin() {
               </Button>
             </div>
 
+            <div className="mb-4 rounded-lg border bg-muted/30 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-medium">Categoria "Mais Pedidos"</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {popularMode === "manual"
+                      ? "Modo manual: você escolhe os itens marcados como \"Mais Pedido\"."
+                      : "Modo automático: ordena pelos itens mais vendidos (histórico de pedidos)."}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant={popularMode === "manual" ? "default" : "outline"}
+                    onClick={() => settingsMutation.mutate("manual")}
+                    disabled={settingsMutation.isPending}
+                    data-testid="button-popular-manual"
+                  >
+                    Manual
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={popularMode === "auto" ? "default" : "outline"}
+                    onClick={() => settingsMutation.mutate("auto")}
+                    disabled={settingsMutation.isPending}
+                    data-testid="button-popular-auto"
+                  >
+                    Automático
+                  </Button>
+                </div>
+              </div>
+            </div>
+
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -693,6 +741,7 @@ export default function Admin() {
                               <Badge variant="secondary" className="text-xs">{categoryNames[product.category] || product.category}</Badge>
                               {product.isNew && <Badge className="bg-primary text-primary-foreground text-xs">Novo</Badge>}
                               {product.isSale && <Badge variant="destructive" className="text-xs">Promo</Badge>}
+                              {product.featured && <Badge className="bg-amber-500 text-white text-xs">Mais Pedido</Badge>}
                               {!product.inStock && <Badge variant="outline" className="text-xs text-muted-foreground">Indisponível</Badge>}
                             </div>
                             <div className="mt-1 flex items-center gap-2">

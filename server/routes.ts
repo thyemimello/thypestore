@@ -42,6 +42,28 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/settings", async (req, res) => {
+    try {
+      const popularMode = (await storage.getSetting("popular_mode")) || "manual";
+      res.json({ popularMode });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+
+  app.patch("/api/admin/settings", requireAdmin, async (req, res) => {
+    try {
+      const { popularMode } = req.body;
+      if (popularMode !== "manual" && popularMode !== "auto") {
+        return res.status(400).json({ error: "Invalid popularMode" });
+      }
+      await storage.setSetting("popular_mode", popularMode);
+      res.json({ popularMode });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update settings" });
+    }
+  });
+
   app.get("/api/products/:id", async (req, res) => {
     try {
       const product = await storage.getProductById(req.params.id);
@@ -297,7 +319,7 @@ export async function registerRoutes(
 
   app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
     try {
-      const { name, description, price, originalPrice, category, subcategory, volume, region, grape, country, images, inStock, isNew, isSale } = req.body;
+      const { name, description, price, originalPrice, category, subcategory, volume, region, grape, country, images, inStock, isNew, isSale, featured } = req.body;
       const updates: Record<string, any> = {};
       if (name !== undefined) updates.name = name;
       if (description !== undefined) updates.description = description;
@@ -313,6 +335,7 @@ export async function registerRoutes(
       if (inStock !== undefined) updates.inStock = inStock;
       if (isNew !== undefined) updates.isNew = isNew;
       if (isSale !== undefined) updates.isSale = isSale;
+      if (featured !== undefined) updates.featured = featured;
 
       const product = await storage.updateProduct(req.params.id, updates);
       if (!product) {
