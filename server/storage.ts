@@ -23,7 +23,7 @@ const IMG = {
   cortado:      "https://images.unsplash.com/photo-1504630083234-14187a9df0f5?w=600&q=80",
   // ── DOCES ──────────────────────────────────────────────────────────────────
   croissant:    "https://images.unsplash.com/photo-1549903072-7e6e0bedb7fb?w=600&q=80",
-  tortaLimao:   "https://www.delscookingtwist.com/wp-content/uploads/2023/09/Biscoff-Lemon-Tart_6-730x487.jpg",
+  tortaLimao:   "https://media.istockphoto.com/id/1397852188/photo/lemon-tart-topped-with-citrus-slices-and-zest-on-white-table-background-top-view.jpg?s=612x612&w=0&k=20&c=Qjj5klmDD9-Hb9WKlO98XvKO9cMRueDAYhDnVciq_pY=",
   boloCenoura:  "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=600&q=80",
   cheesecake:   "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=600&q=80",
   brownie:      "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&q=80",
