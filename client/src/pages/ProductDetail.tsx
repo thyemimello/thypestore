@@ -167,9 +167,6 @@ export default function ProductDetail() {
                   </span>
                 )}
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                ou 3x de {formatPrice(product.price / 3)} sem juros
-              </p>
             </div>
 
             <Separator />
