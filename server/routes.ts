@@ -147,6 +147,39 @@ export async function registerRoutes(
     }
   });
 
+  const lookupHits = new Map<string, number[]>();
+  const LOOKUP_LIMIT = 15;
+  const LOOKUP_WINDOW_MS = 60_000;
+
+  app.get("/api/orders/lookup", async (req, res) => {
+    try {
+      const ip = req.ip || req.socket.remoteAddress || "unknown";
+      const now = Date.now();
+      const recent = (lookupHits.get(ip) || []).filter((t) => now - t < LOOKUP_WINDOW_MS);
+      if (recent.length >= LOOKUP_LIMIT) {
+        return res.status(429).json({ error: "Muitas tentativas. Tente novamente em instantes." });
+      }
+      recent.push(now);
+      lookupHits.set(ip, recent);
+
+      const phone = String(req.query.phone || "").trim();
+      if (!phone) {
+        return res.json(null);
+      }
+      const order = await storage.getLatestOrderByPhone(phone);
+      if (!order) {
+        return res.json(null);
+      }
+      res.json({
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        customerAddress: order.customerAddress,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to lookup customer" });
+    }
+  });
+
   app.get("/api/orders/:id", async (req, res) => {
     try {
       const order = await storage.getOrderById(req.params.id);

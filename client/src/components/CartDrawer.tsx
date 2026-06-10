@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus, X, ShoppingBag, Truck, QrCode, MapPin, User, Phone, CreditCard, Banknote, ArrowLeft, Check } from "lucide-react";
+import { Minus, Plus, X, ShoppingBag, Truck, QrCode, MapPin, User, Phone, CreditCard, Banknote, ArrowLeft, Check, Loader2 } from "lucide-react";
 import { SiWhatsapp, SiPix } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,8 @@ export function CartDrawer() {
   const [checkoutStep, setCheckoutStep] = useState<"info" | "payment">("info");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "cartao" | "entrega" | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [foundReturning, setFoundReturning] = useState(false);
   const [form, setForm] = useState({
     customerName: "",
     customerPhone: "",
@@ -43,6 +45,47 @@ export function CartDrawer() {
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
+
+  useEffect(() => {
+    if (isMesa) return;
+    const digits = form.customerPhone.replace(/\D/g, "");
+    if (digits.length < 8) {
+      setFoundReturning(false);
+      return;
+    }
+    let cancelled = false;
+    setLookingUp(true);
+    const handle = setTimeout(async () => {
+      try {
+        const res = await apiRequest("GET", `/api/orders/lookup?phone=${encodeURIComponent(form.customerPhone)}`);
+        const data = await res.json();
+        if (cancelled) return;
+        if (data && (data.customerName || data.customerAddress)) {
+          setForm((prev) => ({
+            ...prev,
+            customerName: prev.customerName.trim() || data.customerName || "",
+            customerAddress: prev.customerAddress.trim() || data.customerAddress || "",
+          }));
+          if (!foundReturning) {
+            setFoundReturning(true);
+            toast({ title: "Bem-vindo de volta! 👋", description: "Preenchemos seus dados do último pedido." });
+          }
+        } else {
+          setFoundReturning(false);
+        }
+      } catch {
+        // silent — lookup is a convenience, not required
+      } finally {
+        if (!cancelled) setLookingUp(false);
+      }
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+      setLookingUp(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.customerPhone, isMesa]);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("pt-BR", {
@@ -315,6 +358,33 @@ export function CartDrawer() {
             {(isMesa || checkoutStep === "info") && (
               <div className="space-y-3">
                 <div>
+                  <Label htmlFor="customerPhone">
+                    Telefone / WhatsApp {isMesa && <span className="text-muted-foreground">(opcional)</span>}
+                  </Label>
+                  <div className="relative mt-1">
+                    <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="customerPhone"
+                      placeholder="(47) 99999-9999"
+                      className="pl-9 pr-9"
+                      value={form.customerPhone}
+                      onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                      data-testid="input-customer-phone"
+                    />
+                    {lookingUp && (
+                      <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                    )}
+                  </div>
+                  {!isMesa && (
+                    <p className="mt-1 text-xs text-muted-foreground" data-testid="text-phone-hint">
+                      {foundReturning
+                        ? "✓ Encontramos seu cadastro — confira os dados abaixo."
+                        : "Já pediu antes? Informe seu telefone e preenchemos o resto."}
+                    </p>
+                  )}
+                </div>
+
+                <div>
                   <Label htmlFor="customerName">Nome completo</Label>
                   <div className="relative mt-1">
                     <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -325,22 +395,6 @@ export function CartDrawer() {
                       value={form.customerName}
                       onChange={(e) => setForm({ ...form, customerName: e.target.value })}
                       data-testid="input-customer-name"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="customerPhone">
-                    Telefone / WhatsApp {isMesa && <span className="text-muted-foreground">(opcional)</span>}
-                  </Label>
-                  <div className="relative mt-1">
-                    <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="customerPhone"
-                      placeholder="(47) 99999-9999"
-                      className="pl-9"
-                      value={form.customerPhone}
-                      onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                      data-testid="input-customer-phone"
                     />
                   </div>
                 </div>
