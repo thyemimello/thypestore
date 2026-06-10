@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus, X, ShoppingBag, Truck, QrCode, MapPin, User, Phone } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
+import { Minus, Plus, X, ShoppingBag, Truck, QrCode, MapPin, User, Phone, CreditCard, Banknote, ArrowLeft, Check } from "lucide-react";
+import { SiWhatsapp, SiPix } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,8 @@ export function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, updateQuantity, clearCart, tableNumber } = useCart();
   const { toast } = useToast();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<"info" | "payment">("info");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "cartao" | "entrega" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     customerName: "",
@@ -27,6 +29,12 @@ export function CartDrawer() {
     customerAddress: "",
     notes: "",
   });
+
+  const paymentLabels: Record<"pix" | "cartao" | "entrega", string> = {
+    pix: "Pix",
+    cartao: "Cartão",
+    entrega: "Na entrega",
+  };
 
   const isMesa = !!tableNumber;
   const checkoutType: "delivery" | "mesa" = isMesa ? "mesa" : "delivery";
@@ -49,7 +57,30 @@ export function CartDrawer() {
 
   const handleOpenCheckout = () => {
     closeCart();
+    setCheckoutStep("info");
+    setPaymentMethod(null);
     setCheckoutOpen(true);
+  };
+
+  const validateInfo = () => {
+    if (!form.customerName.trim()) {
+      toast({ title: "Preencha seu nome", variant: "destructive" });
+      return false;
+    }
+    if (checkoutType === "delivery" && !form.customerPhone.trim()) {
+      toast({ title: "Preencha o telefone", variant: "destructive" });
+      return false;
+    }
+    if (checkoutType === "delivery" && !form.customerAddress.trim()) {
+      toast({ title: "Informe o endereço de entrega", variant: "destructive" });
+      return false;
+    }
+    return true;
+  };
+
+  const handleContinueToPayment = () => {
+    if (!validateInfo()) return;
+    setCheckoutStep("payment");
   };
 
   const handleWhatsAppOnly = () => {
@@ -70,16 +101,9 @@ export function CartDrawer() {
   };
 
   const handleSubmitOrder = async () => {
-    if (!form.customerName.trim()) {
-      toast({ title: "Preencha seu nome", variant: "destructive" });
-      return;
-    }
-    if (checkoutType === "delivery" && !form.customerPhone.trim()) {
-      toast({ title: "Preencha o telefone", variant: "destructive" });
-      return;
-    }
-    if (checkoutType === "delivery" && !form.customerAddress.trim()) {
-      toast({ title: "Informe o endereço de entrega", variant: "destructive" });
+    if (!validateInfo()) return;
+    if (checkoutType === "delivery" && !paymentMethod) {
+      toast({ title: "Escolha a forma de pagamento", variant: "destructive" });
       return;
     }
 
@@ -101,6 +125,7 @@ export function CartDrawer() {
         customerAddress: checkoutType === "delivery" ? form.customerAddress : null,
         tableNumber: checkoutType === "mesa" ? tableNumber : null,
         orderType: checkoutType,
+        paymentMethod: checkoutType === "delivery" ? paymentMethod : null,
         items: orderItems,
         total,
         notes: form.notes || null,
@@ -118,6 +143,7 @@ export function CartDrawer() {
         message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
       });
       message += `\nTotal: ${formatPrice(total)}`;
+      if (checkoutType === "delivery" && paymentMethod) message += `\n💳 Pagamento: ${paymentLabels[paymentMethod]}`;
       if (form.notes) message += `\nObs: ${form.notes}`;
 
       window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
@@ -255,94 +281,133 @@ export function CartDrawer() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">
-              {isMesa ? "Pedido na Mesa" : "Finalizar Entrega"}
+              {isMesa ? "Pedido na Mesa" : checkoutStep === "payment" ? "Forma de pagamento" : "Finalizar Entrega"}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
-            {isMesa ? (
-              <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-mesa-context">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <QrCode className="h-5 w-5 text-primary" />
+            {(isMesa || checkoutStep === "info") && (
+              isMesa ? (
+                <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-mesa-context">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <QrCode className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Mesa {tableNumber}</p>
+                    <p className="text-xs text-muted-foreground">O pedido será levado até você. O pagamento é feito depois, ao fechar a comanda.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-delivery-context">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <Truck className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Entrega (Delivery)</p>
+                    <p className="text-xs text-muted-foreground">Receba seu pedido no endereço informado.</p>
+                  </div>
+                </div>
+              )
+            )}
+
+            {(isMesa || checkoutStep === "info") && (
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="customerName">Nome completo</Label>
+                  <div className="relative mt-1">
+                    <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="customerName"
+                      placeholder="Seu nome"
+                      className="pl-9"
+                      value={form.customerName}
+                      onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                      data-testid="input-customer-name"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Mesa {tableNumber}</p>
-                  <p className="text-xs text-muted-foreground">O pedido será levado até você.</p>
+                  <Label htmlFor="customerPhone">
+                    Telefone / WhatsApp {isMesa && <span className="text-muted-foreground">(opcional)</span>}
+                  </Label>
+                  <div className="relative mt-1">
+                    <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="customerPhone"
+                      placeholder="(47) 99999-9999"
+                      className="pl-9"
+                      value={form.customerPhone}
+                      onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                      data-testid="input-customer-phone"
+                    />
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-delivery-context">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <Truck className="h-5 w-5 text-primary" />
-                </div>
+
+                {!isMesa && (
+                  <div>
+                    <Label htmlFor="customerAddress">Endereço de entrega</Label>
+                    <div className="relative mt-1">
+                      <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="customerAddress"
+                        placeholder="Rua, número, bairro"
+                        className="pl-9"
+                        value={form.customerAddress}
+                        onChange={(e) => setForm({ ...form, customerAddress: e.target.value })}
+                        data-testid="input-customer-address"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
-                  <p className="text-sm font-semibold">Entrega (Delivery)</p>
-                  <p className="text-xs text-muted-foreground">Receba seu pedido no endereço informado.</p>
+                  <Label htmlFor="notes">Observações (opcional)</Label>
+                  <Input
+                    id="notes"
+                    placeholder="Ex: sem cebola, ponto da carne..."
+                    className="mt-1"
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                    data-testid="input-notes"
+                  />
                 </div>
               </div>
             )}
 
-            <div className="space-y-3">
-              <div>
-                <Label htmlFor="customerName">Nome completo</Label>
-                <div className="relative mt-1">
-                  <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="customerName"
-                    placeholder="Seu nome"
-                    className="pl-9"
-                    value={form.customerName}
-                    onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                    data-testid="input-customer-name"
-                  />
+            {!isMesa && checkoutStep === "payment" && (
+              <div className="space-y-2">
+                <Label>Como você quer pagar?</Label>
+                <div className="grid gap-2">
+                  {([
+                    { key: "pix", label: "Pix", desc: "Pagamento instantâneo", icon: SiPix },
+                    { key: "cartao", label: "Cartão", desc: "Crédito ou débito", icon: CreditCard },
+                    { key: "entrega", label: "Na entrega", desc: "Pague ao receber o pedido", icon: Banknote },
+                  ] as const).map(({ key, label, desc, icon: Icon }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setPaymentMethod(key)}
+                      className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${paymentMethod === key ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50"}`}
+                      data-testid={`button-payment-${key}`}
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                        <Icon className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold">{label}</p>
+                        <p className="text-xs text-muted-foreground">{desc}</p>
+                      </div>
+                      {paymentMethod === key && <Check className="h-5 w-5 text-primary" />}
+                    </button>
+                  ))}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {paymentMethod === "entrega"
+                    ? "Você pagará diretamente ao entregador."
+                    : "O pagamento online estará disponível em breve no checkout."}
+                </p>
               </div>
-              <div>
-                <Label htmlFor="customerPhone">
-                  Telefone / WhatsApp {isMesa && <span className="text-muted-foreground">(opcional)</span>}
-                </Label>
-                <div className="relative mt-1">
-                  <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="customerPhone"
-                    placeholder="(47) 99999-9999"
-                    className="pl-9"
-                    value={form.customerPhone}
-                    onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                    data-testid="input-customer-phone"
-                  />
-                </div>
-              </div>
-
-              {!isMesa && (
-                <div>
-                  <Label htmlFor="customerAddress">Endereço de entrega</Label>
-                  <div className="relative mt-1">
-                    <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="customerAddress"
-                      placeholder="Rua, número, bairro"
-                      className="pl-9"
-                      value={form.customerAddress}
-                      onChange={(e) => setForm({ ...form, customerAddress: e.target.value })}
-                      data-testid="input-customer-address"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <Label htmlFor="notes">Observações (opcional)</Label>
-                <Input
-                  id="notes"
-                  placeholder="Ex: sem cebola, ponto da carne..."
-                  className="mt-1"
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  data-testid="input-notes"
-                />
-              </div>
-            </div>
+            )}
 
             <Separator />
             <div className="flex justify-between font-semibold">
@@ -350,10 +415,28 @@ export function CartDrawer() {
               <span>{formatPrice(total)}</span>
             </div>
 
-            <Button className="w-full gap-2 bg-[#25D366] text-white hover:bg-[#22c35c]" size="lg" onClick={handleSubmitOrder} disabled={submitting} data-testid="button-confirm-order">
-              <SiWhatsapp className="h-5 w-5" />
-              {submitting ? "Enviando..." : "Confirmar via WhatsApp"}
-            </Button>
+            {isMesa ? (
+              <Button className="w-full gap-2 bg-[#25D366] text-white hover:bg-[#22c35c]" size="lg" onClick={handleSubmitOrder} disabled={submitting} data-testid="button-confirm-order">
+                <SiWhatsapp className="h-5 w-5" />
+                {submitting ? "Enviando..." : "Confirmar via WhatsApp"}
+              </Button>
+            ) : checkoutStep === "info" ? (
+              <Button className="w-full gap-2" size="lg" onClick={handleContinueToPayment} data-testid="button-continue-payment">
+                <CreditCard className="h-5 w-5" />
+                Ir para pagamento
+              </Button>
+            ) : (
+              <div className="space-y-2">
+                <Button className="w-full gap-2 bg-[#25D366] text-white hover:bg-[#22c35c]" size="lg" onClick={handleSubmitOrder} disabled={submitting} data-testid="button-confirm-order">
+                  <SiWhatsapp className="h-5 w-5" />
+                  {submitting ? "Enviando..." : "Confirmar pedido"}
+                </Button>
+                <Button variant="ghost" className="w-full gap-2" onClick={() => setCheckoutStep("info")} data-testid="button-back-info">
+                  <ArrowLeft className="h-4 w-4" />
+                  Voltar
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

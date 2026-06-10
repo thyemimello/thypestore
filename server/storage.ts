@@ -238,6 +238,7 @@ async function initializeData() {
         customer_address TEXT,
         table_number TEXT,
         order_type TEXT NOT NULL DEFAULT 'delivery',
+        payment_method TEXT,
         items JSONB NOT NULL,
         total REAL NOT NULL,
         status TEXT NOT NULL DEFAULT 'recebido',
@@ -246,6 +247,8 @@ async function initializeData() {
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
+
+    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT`);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tables (
@@ -313,11 +316,12 @@ class DatabaseStorage implements IStorage {
   async createOrder(orderData: InsertOrder): Promise<Order> {
     const id = randomUUID();
     const result = await pool.query(
-      `INSERT INTO orders (id, customer_name, customer_phone, customer_address, table_number, order_type, items, total, status, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      `INSERT INTO orders (id, customer_name, customer_phone, customer_address, table_number, order_type, payment_method, items, total, status, notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
       [id, orderData.customerName, orderData.customerPhone,
        orderData.customerAddress || null, orderData.tableNumber || null,
-       orderData.orderType || "delivery", JSON.stringify(orderData.items),
+       orderData.orderType || "delivery", orderData.paymentMethod || null,
+       JSON.stringify(orderData.items),
        orderData.total, orderData.status || "recebido", orderData.notes || null]
     );
     return this.mapOrder(result.rows[0]);
@@ -373,7 +377,7 @@ class DatabaseStorage implements IStorage {
     return {
       id: row.id, customerName: row.customer_name, customerPhone: row.customer_phone,
       customerAddress: row.customer_address, tableNumber: row.table_number,
-      orderType: row.order_type,
+      orderType: row.order_type, paymentMethod: row.payment_method ?? null,
       items: typeof row.items === "string" ? JSON.parse(row.items) : row.items,
       total: row.total, status: row.status, notes: row.notes,
       createdAt: row.created_at, updatedAt: row.updated_at,

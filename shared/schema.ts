@@ -100,6 +100,7 @@ export const orders = pgTable("orders", {
   customerAddress: text("customer_address"),
   tableNumber: text("table_number"),
   orderType: text("order_type").notNull().default("delivery"),
+  paymentMethod: text("payment_method"),
   items: jsonb("items").notNull(),
   total: real("total").notNull(),
   status: text("status").notNull().default("recebido"),

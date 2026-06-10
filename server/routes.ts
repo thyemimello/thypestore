@@ -79,12 +79,16 @@ export async function registerRoutes(
   // Public order routes
   app.post("/api/orders", async (req, res) => {
     try {
-      const { customerName, customerPhone, customerAddress, tableNumber, orderType, items, total, notes } = req.body;
+      const { customerName, customerPhone, customerAddress, tableNumber, orderType, items, total, notes, paymentMethod } = req.body;
       if (!customerName || !items || !total) {
         return res.status(400).json({ error: "Dados obrigatórios ausentes" });
       }
 
       const type = orderType === "mesa" ? "mesa" : "delivery";
+
+      const allowedPayments = ["pix", "cartao", "entrega"];
+      const normalizedPayment =
+        type === "delivery" && allowedPayments.includes(paymentMethod) ? paymentMethod : null;
 
       if (type === "mesa") {
         if (!tableNumber) {
@@ -109,6 +113,7 @@ export async function registerRoutes(
         customerAddress: type === "delivery" ? customerAddress : null,
         tableNumber: type === "mesa" ? String(tableNumber) : null,
         orderType: type,
+        paymentMethod: normalizedPayment,
         items,
         total,
         status: "recebido",
