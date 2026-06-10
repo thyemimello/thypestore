@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductFilters } from "@/components/ProductFilters";
+import { useDragScroll } from "@/hooks/use-drag-scroll";
 import type { Product, Category } from "@shared/schema";
 
 type SortOption = "popular" | "newest" | "price-asc" | "price-desc" | "name";
@@ -32,6 +33,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
   const [sortBy, setSortBy] = useState<SortOption>("popular");
   const [promoOnly, setPromoOnly] = useState(showPromos);
   const [gridCols, setGridCols] = useState<3 | 4>(4);
+  const chipScrollRef = useDragScroll<HTMLDivElement>();
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -116,7 +118,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
   return (
     <main className="min-h-screen pb-8" data-testid="page-products">
       <div className="sticky top-16 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-3">
+        <div ref={chipScrollRef} className="no-scrollbar flex cursor-grab gap-2 overflow-x-auto px-4 py-3 select-none">
           <button
             type="button"
             onClick={() => {

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
+import { useDragScroll } from "@/hooks/use-drag-scroll";
 import type { Product, Category, Table } from "@shared/schema";
 import { useState, useEffect } from "react";
 
@@ -19,6 +20,7 @@ export default function TableMenu() {
   const { items, addItem, updateQuantity, getItemCount, openCart, setTableSession, clearTableSession } = useCart();
   const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>("todos");
+  const chipScrollRef = useDragScroll<HTMLDivElement>();
 
   const { data: table, isLoading: tableLoading, isError: tableError } = useQuery<Table>({
     queryKey: ["/api/tables", numero],
@@ -129,7 +131,7 @@ export default function TableMenu() {
       </header>
 
       <div className="mx-auto max-w-2xl px-4 py-6">
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        <div ref={chipScrollRef} className="mb-6 flex cursor-grab gap-2 overflow-x-auto pb-2 scrollbar-hide select-none">
           <Button
             variant={activeCategory === "todos" ? "default" : "outline"}
             size="sm"
