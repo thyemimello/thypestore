@@ -79,7 +79,8 @@ export default function OrderTracking() {
       if (!res.ok) throw new Error("Pedido não encontrado");
       return res.json();
     },
-    refetchInterval: 15000,
+    refetchInterval: 8000,
+    refetchOnWindowFocus: true,
   });
 
   const currentStatus = order ? statusConfig[order.status as keyof typeof statusConfig] : null;

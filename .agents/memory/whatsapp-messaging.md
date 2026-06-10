@@ -21,3 +21,11 @@ All outbound WhatsApp uses **wa.me click-to-chat links** (`https://wa.me/<number
 ## Body-size limit pattern
 - Base64 image uploads need a larger JSON body limit, but raising it globally widens DoS surface on public endpoints.
 - Pattern: global `express.json` middleware **skips** `/api/admin/upload` (`if (req.path === "/api/admin/upload") return next()`); the upload route adds its own `express.json({ limit: "12mb" })` **after** `requireAdmin`, so large bodies are only parsed for authenticated admins.
+
+## Order status notifications to customer
+- Customer order tracking page (`/pedido/:id`) polls every ~8s, so admin status changes appear automatically *if the page stays open* (customer is redirected there right after checkout).
+- For a proactive nudge, the admin "advance status" / "cancel" buttons also open a wa.me link pre-filled with a friendly status message + the tracking link (delivery orders only; one click → opens WhatsApp + advances status, so no popup blocking).
+
+## Perceived "data not saving" is usually refetch timing
+- **Why:** orders DO persist and contacts DO auto-save (with digit-normalized dedup), but the admin panel felt "broken" because lists refetched slowly/never.
+- **How to apply:** before debugging the backend for "order/contact didn't save", verify the DB directly (`node -e` + pg). If the row is there, the fix is React Query refetch config (`refetchInterval`, `refetchOnWindowFocus`, `refetchOnMount`) — admin orders 8s, contacts 15s (only enabled on contacts/campaign tab).
