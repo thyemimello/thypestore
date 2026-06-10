@@ -82,6 +82,17 @@ export interface OrderItem {
   price: number;
 }
 
+export const tables = pgTable("tables", {
+  id: varchar("id", { length: 50 }).primaryKey(),
+  number: text("number").notNull().unique(),
+  name: text("name"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTableSchema = createInsertSchema(tables).omit({ id: true, createdAt: true });
+export type InsertTable = z.infer<typeof insertTableSchema>;
+export type Table = typeof tables.$inferSelect;
+
 export const orders = pgTable("orders", {
   id: varchar("id", { length: 50 }).primaryKey(),
   customerName: text("customer_name").notNull(),

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { TablesTab } from "@/components/TablesTab";
 import type { Product, WhatsappContact, Order, OrderItem } from "@shared/schema";
 
 interface ProductFormData {
@@ -389,7 +390,7 @@ export default function Admin() {
   const [token, setToken] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders">("orders");
+  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders" | "tables">("orders");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
@@ -512,6 +513,7 @@ export default function Admin() {
           {[
             { key: "orders", label: "Pedidos", icon: ShoppingBag },
             { key: "products", label: "Cardápio", icon: Coffee },
+            { key: "tables", label: "Mesas", icon: QrCode },
             { key: "contacts", label: "Contatos", icon: MessageCircle },
           ].map(({ key, label, icon: Icon }) => (
             <button key={key} onClick={() => setActiveTab(key as any)}
@@ -526,6 +528,8 @@ export default function Admin() {
 
       <main className="mx-auto max-w-7xl p-4">
         {activeTab === "orders" && token && <OrdersTab token={token} />}
+
+        {activeTab === "tables" && token && <TablesTab token={token} />}
 
         {activeTab === "contacts" && (
           <div>

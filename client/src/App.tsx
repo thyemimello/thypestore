@@ -1,10 +1,11 @@
 import { Switch, Route } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
-import { CartProvider } from "@/lib/cart";
+import { CartProvider, useCart } from "@/lib/cart";
 import { Header } from "@/components/Header";
 import { PromoBanner } from "@/components/PromoBanner";
 import { Footer } from "@/components/Footer";
@@ -31,6 +32,23 @@ function Router() {
   );
 }
 
+function MainSite() {
+  const { clearTableSession } = useCart();
+  useEffect(() => {
+    clearTableSession();
+  }, [clearTableSession]);
+  return (
+    <div className="flex min-h-screen flex-col">
+      <PromoBanner />
+      <Header />
+      <div className="flex-1">
+        <Router />
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
 function AppContent() {
   return (
     <Switch>
@@ -44,14 +62,7 @@ function AppContent() {
         {(params) => <OrderTracking />}
       </Route>
       <Route>
-        <div className="flex min-h-screen flex-col">
-          <PromoBanner />
-          <Header />
-          <div className="flex-1">
-            <Router />
-          </div>
-          <Footer />
-        </div>
+        <MainSite />
       </Route>
     </Switch>
   );

@@ -12,6 +12,9 @@ interface CartContextType {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
+  tableNumber: string | null;
+  setTableSession: (number: string) => void;
+  clearTableSession: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -25,10 +28,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return [];
   });
   const [isOpen, setIsOpen] = useState(false);
+  const [tableNumber, setTableNumber] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("cafe-table") || null;
+    }
+    return null;
+  });
 
   const saveToStorage = (newItems: CartItem[]) => {
     localStorage.setItem("itamar-cart", JSON.stringify(newItems));
   };
+
+  const setTableSession = useCallback((number: string) => {
+    sessionStorage.setItem("cafe-table", number);
+    setTableNumber(number);
+  }, []);
+
+  const clearTableSession = useCallback(() => {
+    sessionStorage.removeItem("cafe-table");
+    setTableNumber(null);
+  }, []);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
     setItems((prev) => {
@@ -110,6 +129,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         isOpen,
         openCart,
         closeCart,
+        tableNumber,
+        setTableSession,
+        clearTableSession,
       }}
     >
       {children}

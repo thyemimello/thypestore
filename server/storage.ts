@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Product, type InsertProduct, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, products, categories, users, whatsappContacts, orders } from "@shared/schema";
+import { type User, type InsertUser, type Product, type InsertProduct, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, type Table, type InsertTable, products, categories, users, whatsappContacts, orders, tables } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -205,6 +205,10 @@ export interface IStorage {
   getOrderById(id: string): Promise<Order | undefined>;
   getOrders(): Promise<Order[]>;
   updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
+  getTables(): Promise<Table[]>;
+  getTableByNumber(number: string): Promise<Table | undefined>;
+  createTable(table: InsertTable): Promise<Table>;
+  deleteTable(id: string): Promise<boolean>;
 }
 
 async function initializeData() {
@@ -239,6 +243,15 @@ async function initializeData() {
         notes TEXT,
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tables (
+        id VARCHAR(50) PRIMARY KEY,
+        number TEXT NOT NULL UNIQUE,
+        name TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
       )
     `);
   } catch (error) {
@@ -323,6 +336,22 @@ class DatabaseStorage implements IStorage {
     );
     if (result.rows.length === 0) return undefined;
     return this.mapOrder(result.rows[0]);
+  }
+  async getTables(): Promise<Table[]> {
+    return db.select().from(tables).orderBy(desc(tables.createdAt));
+  }
+  async getTableByNumber(number: string): Promise<Table | undefined> {
+    const result = await db.select().from(tables).where(eq(tables.number, number));
+    return result[0];
+  }
+  async createTable(table: InsertTable): Promise<Table> {
+    const id = randomUUID();
+    const result = await db.insert(tables).values({ ...table, id }).returning();
+    return result[0];
+  }
+  async deleteTable(id: string): Promise<boolean> {
+    const result = await db.delete(tables).where(eq(tables.id, id)).returning();
+    return result.length > 0;
   }
   private mapOrder(row: any): Order {
     return {

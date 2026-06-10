@@ -16,21 +16,20 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
 
-type CheckoutType = "delivery" | "mesa";
-
 export function CartDrawer() {
-  const { items, isOpen, closeCart, removeItem, updateQuantity, clearCart } = useCart();
+  const { items, isOpen, closeCart, removeItem, updateQuantity, clearCart, tableNumber } = useCart();
   const { toast } = useToast();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutType, setCheckoutType] = useState<CheckoutType>("delivery");
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     customerName: "",
     customerPhone: "",
     customerAddress: "",
-    tableNumber: "",
     notes: "",
   });
+
+  const isMesa = !!tableNumber;
+  const checkoutType: "delivery" | "mesa" = isMesa ? "mesa" : "delivery";
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -71,16 +70,16 @@ export function CartDrawer() {
   };
 
   const handleSubmitOrder = async () => {
-    if (!form.customerName.trim() || !form.customerPhone.trim()) {
-      toast({ title: "Preencha nome e telefone", variant: "destructive" });
+    if (!form.customerName.trim()) {
+      toast({ title: "Preencha seu nome", variant: "destructive" });
+      return;
+    }
+    if (checkoutType === "delivery" && !form.customerPhone.trim()) {
+      toast({ title: "Preencha o telefone", variant: "destructive" });
       return;
     }
     if (checkoutType === "delivery" && !form.customerAddress.trim()) {
       toast({ title: "Informe o endereço de entrega", variant: "destructive" });
-      return;
-    }
-    if (checkoutType === "mesa" && !form.tableNumber.trim()) {
-      toast({ title: "Informe o número da mesa", variant: "destructive" });
       return;
     }
 
@@ -96,22 +95,24 @@ export function CartDrawer() {
 
     setSubmitting(true);
     try {
-      const order = await apiRequest("POST", "/api/orders", {
+      const res = await apiRequest("POST", "/api/orders", {
         customerName: form.customerName,
-        customerPhone: form.customerPhone,
+        customerPhone: form.customerPhone || "Mesa",
         customerAddress: checkoutType === "delivery" ? form.customerAddress : null,
-        tableNumber: checkoutType === "mesa" ? form.tableNumber : null,
+        tableNumber: checkoutType === "mesa" ? tableNumber : null,
         orderType: checkoutType,
         items: orderItems,
         total,
         notes: form.notes || null,
       });
+      const order = await res.json();
 
       const phoneNumber = "5547997112900";
       let message = `Olá! Novo pedido #${order.id.slice(0, 8).toUpperCase()}\n\n`;
-      message += `👤 ${form.customerName}\n📱 ${form.customerPhone}\n`;
+      message += `👤 ${form.customerName}\n`;
+      if (form.customerPhone) message += `📱 ${form.customerPhone}\n`;
       if (checkoutType === "delivery") message += `📍 ${form.customerAddress}\n`;
-      if (checkoutType === "mesa") message += `🪑 Mesa ${form.tableNumber}\n`;
+      if (checkoutType === "mesa") message += `🪑 Mesa ${tableNumber}\n`;
       message += `\n`;
       orderItems.forEach((item) => {
         message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
@@ -128,7 +129,7 @@ export function CartDrawer() {
 
       clearCart();
       setCheckoutOpen(false);
-      setForm({ customerName: "", customerPhone: "", customerAddress: "", tableNumber: "", notes: "" });
+      setForm({ customerName: "", customerPhone: "", customerAddress: "", notes: "" });
     } catch {
       toast({ title: "Erro ao enviar pedido", variant: "destructive" });
     } finally {
@@ -232,13 +233,15 @@ export function CartDrawer() {
                   </div>
                 </div>
                 <Button className="w-full gap-2" size="lg" onClick={handleOpenCheckout} data-testid="button-checkout">
-                  <Truck className="h-5 w-5" />
-                  Finalizar Pedido
+                  {isMesa ? <QrCode className="h-5 w-5" /> : <Truck className="h-5 w-5" />}
+                  {isMesa ? "Enviar Pedido da Mesa" : "Finalizar Entrega"}
                 </Button>
-                <Button variant="outline" className="w-full gap-2" size="lg" onClick={handleWhatsAppOnly} data-testid="button-checkout-whatsapp">
-                  <SiWhatsapp className="h-5 w-5" />
-                  Apenas WhatsApp
-                </Button>
+                {!isMesa && (
+                  <Button variant="outline" className="w-full gap-2" size="lg" onClick={handleWhatsAppOnly} data-testid="button-checkout-whatsapp">
+                    <SiWhatsapp className="h-5 w-5" />
+                    Apenas WhatsApp
+                  </Button>
+                )}
                 <Button variant="ghost" className="w-full" onClick={clearCart} data-testid="button-clear-cart">
                   Limpar Carrinho
                 </Button>
@@ -251,28 +254,33 @@ export function CartDrawer() {
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Finalizar Pedido</DialogTitle>
+            <DialogTitle className="font-serif text-xl">
+              {isMesa ? "Pedido na Mesa" : "Finalizar Entrega"}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant={checkoutType === "delivery" ? "default" : "outline"}
-                className="gap-2"
-                onClick={() => setCheckoutType("delivery")}
-                data-testid="button-type-delivery"
-              >
-                <Truck className="h-4 w-4" /> Delivery
-              </Button>
-              <Button
-                variant={checkoutType === "mesa" ? "default" : "outline"}
-                className="gap-2"
-                onClick={() => setCheckoutType("mesa")}
-                data-testid="button-type-mesa"
-              >
-                <QrCode className="h-4 w-4" /> Na Mesa
-              </Button>
-            </div>
+            {isMesa ? (
+              <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-mesa-context">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <QrCode className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Mesa {tableNumber}</p>
+                  <p className="text-xs text-muted-foreground">O pedido será levado até você.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-lg border bg-primary/5 p-3" data-testid="badge-delivery-context">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <Truck className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Entrega (Delivery)</p>
+                  <p className="text-xs text-muted-foreground">Receba seu pedido no endereço informado.</p>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-3">
               <div>
@@ -290,7 +298,9 @@ export function CartDrawer() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="customerPhone">Telefone / WhatsApp</Label>
+                <Label htmlFor="customerPhone">
+                  Telefone / WhatsApp {isMesa && <span className="text-muted-foreground">(opcional)</span>}
+                </Label>
                 <div className="relative mt-1">
                   <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -304,7 +314,7 @@ export function CartDrawer() {
                 </div>
               </div>
 
-              {checkoutType === "delivery" && (
+              {!isMesa && (
                 <div>
                   <Label htmlFor="customerAddress">Endereço de entrega</Label>
                   <div className="relative mt-1">
@@ -318,20 +328,6 @@ export function CartDrawer() {
                       data-testid="input-customer-address"
                     />
                   </div>
-                </div>
-              )}
-
-              {checkoutType === "mesa" && (
-                <div>
-                  <Label htmlFor="tableNumber">Número da mesa</Label>
-                  <Input
-                    id="tableNumber"
-                    placeholder="Ex: 5"
-                    className="mt-1"
-                    value={form.tableNumber}
-                    onChange={(e) => setForm({ ...form, tableNumber: e.target.value })}
-                    data-testid="input-table-number"
-                  />
                 </div>
               )}
 

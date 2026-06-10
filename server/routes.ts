@@ -71,15 +71,35 @@ export async function registerRoutes(
   app.post("/api/orders", async (req, res) => {
     try {
       const { customerName, customerPhone, customerAddress, tableNumber, orderType, items, total, notes } = req.body;
-      if (!customerName || !customerPhone || !items || !total) {
+      if (!customerName || !items || !total) {
         return res.status(400).json({ error: "Dados obrigatórios ausentes" });
       }
+
+      const type = orderType === "mesa" ? "mesa" : "delivery";
+
+      if (type === "mesa") {
+        if (!tableNumber) {
+          return res.status(400).json({ error: "Número da mesa ausente" });
+        }
+        const table = await storage.getTableByNumber(String(tableNumber));
+        if (!table) {
+          return res.status(404).json({ error: "Mesa não encontrada" });
+        }
+      } else {
+        if (!customerPhone) {
+          return res.status(400).json({ error: "Telefone obrigatório para delivery" });
+        }
+        if (!customerAddress) {
+          return res.status(400).json({ error: "Endereço obrigatório para delivery" });
+        }
+      }
+
       const order = await storage.createOrder({
         customerName,
-        customerPhone,
-        customerAddress: customerAddress || null,
-        tableNumber: tableNumber || null,
-        orderType: orderType || "delivery",
+        customerPhone: customerPhone || "Mesa",
+        customerAddress: type === "delivery" ? customerAddress : null,
+        tableNumber: type === "mesa" ? String(tableNumber) : null,
+        orderType: type,
         items,
         total,
         status: "recebido",
@@ -100,6 +120,58 @@ export async function registerRoutes(
       res.json(order);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  // Public table lookup (used when a QR code is scanned)
+  app.get("/api/tables/:number", async (req, res) => {
+    try {
+      const table = await storage.getTableByNumber(req.params.number);
+      if (!table) {
+        return res.status(404).json({ error: "Mesa não encontrada" });
+      }
+      res.json(table);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch table" });
+    }
+  });
+
+  // Admin routes
+  app.get("/api/admin/tables", requireAdmin, async (req, res) => {
+    try {
+      const tables = await storage.getTables();
+      res.json(tables);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tables" });
+    }
+  });
+
+  app.post("/api/admin/tables", requireAdmin, async (req, res) => {
+    try {
+      const { number, name } = req.body;
+      if (!number || typeof number !== "string" || !number.trim()) {
+        return res.status(400).json({ error: "Número da mesa é obrigatório" });
+      }
+      const existing = await storage.getTableByNumber(number.trim());
+      if (existing) {
+        return res.status(409).json({ error: "Já existe uma mesa com esse número" });
+      }
+      const table = await storage.createTable({ number: number.trim(), name: name?.trim() || null });
+      res.json(table);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create table" });
+    }
+  });
+
+  app.delete("/api/admin/tables/:id", requireAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteTable(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Table not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete table" });
     }
   });
 

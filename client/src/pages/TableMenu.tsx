@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "wouter";
-import { Coffee, ShoppingBag, Plus, Minus } from "lucide-react";
+import { Coffee, ShoppingBag, Plus, Minus, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
-import type { Product, Category } from "@shared/schema";
-import { useState } from "react";
+import type { Product, Category, Table } from "@shared/schema";
+import { useState, useEffect } from "react";
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(price);
@@ -16,16 +16,36 @@ function formatPrice(price: number) {
 
 export default function TableMenu() {
   const { numero } = useParams<{ numero: string }>();
-  const { items, addItem, updateQuantity, getItemCount, openCart } = useCart();
+  const { items, addItem, updateQuantity, getItemCount, openCart, setTableSession, clearTableSession } = useCart();
   const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>("todos");
 
+  const { data: table, isLoading: tableLoading, isError: tableError } = useQuery<Table>({
+    queryKey: ["/api/tables", numero],
+    enabled: !!numero,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (table?.number) {
+      setTableSession(table.number);
+    }
+  }, [table?.number, setTableSession]);
+
+  useEffect(() => {
+    if (tableError) {
+      clearTableSession();
+    }
+  }, [tableError, clearTableSession]);
+
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
+    enabled: !!table,
   });
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
+    enabled: !!table,
   });
 
   const filteredProducts = activeCategory === "todos"
@@ -37,11 +57,43 @@ export default function TableMenu() {
   };
 
   const handleAdd = (product: Product) => {
-    addItem(product.id);
+    addItem(product);
     toast({ title: `${product.name} adicionado!`, description: "Veja seu pedido no ícone acima." });
   };
 
   const itemCount = getItemCount();
+
+  if (tableLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Coffee className="h-10 w-10 animate-pulse text-primary" />
+          <p className="text-sm text-muted-foreground">Abrindo sua comanda...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (tableError || !table) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="flex max-w-sm flex-col items-center gap-4 text-center" data-testid="table-not-found">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+            <QrCode className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <div>
+            <h1 className="font-serif text-xl font-semibold">Mesa não encontrada</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Este QR Code não corresponde a nenhuma mesa ativa. Chame um atendente ou faça seu pedido por delivery.
+            </p>
+          </div>
+          <Button asChild variant="outline" data-testid="link-delivery">
+            <a href="/">Ir para o site</a>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,9 +104,9 @@ export default function TableMenu() {
               <Coffee className="h-6 w-6 text-primary" />
               <div>
                 <h1 className="font-serif text-lg font-semibold leading-none">Café Encanto</h1>
-                {numero && (
-                  <p className="text-xs text-muted-foreground">Mesa {numero}</p>
-                )}
+                <p className="text-xs text-muted-foreground">
+                  {table.name ? `${table.name} · Mesa ${table.number}` : `Mesa ${table.number}`}
+                </p>
               </div>
             </div>
             <Button
