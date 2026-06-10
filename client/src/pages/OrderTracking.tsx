@@ -80,7 +80,10 @@ export default function OrderTracking() {
       return res.json();
     },
     refetchInterval: 8000,
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    staleTime: 0,
   });
 
   const currentStatus = order ? statusConfig[order.status as keyof typeof statusConfig] : null;
