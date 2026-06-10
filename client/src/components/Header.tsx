@@ -66,6 +66,13 @@ export function Header() {
             </div>
           ) : (
             <>
+              <Link href="/inicio" data-testid="link-logo-home">
+                <span className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
+                  <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+                  Café Encanto
+                </span>
+              </Link>
+
               <div className="flex items-center gap-1">
               <div className="lg:hidden">
                 <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -147,13 +154,6 @@ export function Header() {
                   )}
                 </Button>
               </div>
-
-              <Link href="/inicio" data-testid="link-logo-home">
-                <span className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
-                  <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
-                  Café Encanto
-                </span>
-              </Link>
             </>
           )}
         </div>
