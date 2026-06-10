@@ -437,13 +437,15 @@ export default function Admin() {
     enabled: !!token,
   });
 
-  const { data: contacts = [], isLoading: contactsLoading } = useQuery<WhatsappContact[]>({
+  const { data: contacts = [], isLoading: contactsLoading, refetch: refetchContacts } = useQuery<WhatsappContact[]>({
     queryKey: ["/api/admin/whatsapp-contacts"],
     enabled: !!token && (activeTab === "contacts" || activeTab === "campaign"),
     queryFn: async () => { const res = await apiRequest("GET", "/api/admin/whatsapp-contacts"); return res.json(); },
-    refetchInterval: 15000,
+    refetchInterval: 8000,
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
     refetchOnMount: true,
+    staleTime: 0,
   });
 
   const deleteContactMutation = useMutation({
@@ -616,9 +618,14 @@ export default function Admin() {
                 <h2 className="text-2xl font-semibold">Contatos WhatsApp</h2>
                 <p className="text-sm text-muted-foreground">Gerencie contatos e envie mensagens</p>
               </div>
-              <Button onClick={() => setShowAddContact(!showAddContact)} className="gap-2" data-testid="button-add-contact">
-                <UserPlus className="h-4 w-4" /> Novo Contato
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => refetchContacts()} className="gap-2" data-testid="button-refresh-contacts">
+                  <RefreshCw className="h-4 w-4" /> Atualizar
+                </Button>
+                <Button onClick={() => setShowAddContact(!showAddContact)} className="gap-2" data-testid="button-add-contact">
+                  <UserPlus className="h-4 w-4" /> Novo Contato
+                </Button>
+              </div>
             </div>
 
             {showAddContact && (
