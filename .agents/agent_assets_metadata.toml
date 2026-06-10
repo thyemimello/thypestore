@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "2UPseShF7J2mXHltPuVUN"
+uri = "file://cafe_encanto_banco.tar.gz"
+type = "unspecified"
+title = "Banco de dados Café Encanto (3 arquivos SQL)"
