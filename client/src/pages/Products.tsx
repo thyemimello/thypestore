@@ -3,7 +3,6 @@ import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Grid3X3, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
 import { useDragScroll } from "@/hooks/use-drag-scroll";
@@ -174,19 +173,6 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
           </h1>
 
           <div className="flex items-center gap-4">
-            <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
-              <SelectTrigger className="w-[180px]" data-testid="select-sort">
-                <SelectValue placeholder="Ordenar por" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="popular">Mais pedidos</SelectItem>
-                <SelectItem value="newest">Mais recentes</SelectItem>
-                <SelectItem value="price-asc">Menor preco</SelectItem>
-                <SelectItem value="price-desc">Maior preco</SelectItem>
-                <SelectItem value="name">Nome A-Z</SelectItem>
-              </SelectContent>
-            </Select>
-
             <div className="hidden items-center gap-1 lg:flex">
               <Button
                 variant={gridCols === 3 ? "secondary" : "ghost"}
