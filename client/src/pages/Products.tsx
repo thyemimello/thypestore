@@ -9,7 +9,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductFilters } from "@/components/ProductFilters";
 import type { Product, Category } from "@shared/schema";
 
-type SortOption = "newest" | "price-asc" | "price-desc" | "name";
+type SortOption = "popular" | "newest" | "price-asc" | "price-desc" | "name";
 
 function ProductSkeleton() {
   return (
@@ -29,7 +29,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(categoryFromUrl);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
-  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [sortBy, setSortBy] = useState<SortOption>("popular");
   const [promoOnly, setPromoOnly] = useState(showPromos);
   const [gridCols, setGridCols] = useState<3 | 4>(4);
 
@@ -39,6 +39,10 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
+  });
+
+  const { data: orderCounts = {} } = useQuery<Record<string, number>>({
+    queryKey: ["/api/products/popular"],
   });
 
   useEffect(() => {
@@ -75,8 +79,18 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
       case "newest":
+        result.sort((a, b) => {
+          const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+          const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+          return dateB - dateA;
+        });
+        break;
+      case "popular":
       default:
         result.sort((a, b) => {
+          const countA = orderCounts[a.id] || 0;
+          const countB = orderCounts[b.id] || 0;
+          if (countB !== countA) return countB - countA;
           const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
           const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
           return dateB - dateA;
@@ -84,19 +98,20 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
     }
 
     return result;
-  }, [products, selectedCategory, priceRange, sortBy, promoOnly]);
+  }, [products, selectedCategory, priceRange, sortBy, promoOnly, orderCounts]);
 
   const clearFilters = () => {
     setSelectedCategory(null);
     setPriceRange([0, 500]);
     setPromoOnly(false);
+    setSortBy("popular");
   };
 
   const categoryTitle = promoOnly
     ? "Promoções"
     : selectedCategory
       ? categories.find((c) => c.slug === selectedCategory)?.name || "Cardápio"
-      : "Todo o Cardápio";
+      : "Mais Pedidos";
 
   return (
     <main className="min-h-screen pb-8" data-testid="page-products">
@@ -107,6 +122,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
             onClick={() => {
               setSelectedCategory(null);
               setPromoOnly(false);
+              setSortBy("popular");
             }}
             aria-pressed={!selectedCategory && !promoOnly}
             className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors active:scale-95 ${
@@ -116,7 +132,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
             }`}
             data-testid="chip-category-all"
           >
-            Todos
+            Mais pedidos
           </button>
           {categories.map((cat) => (
             <button
@@ -161,9 +177,6 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
           <h1 className="font-serif text-2xl font-semibold sm:text-3xl md:text-4xl" data-testid="text-page-title">
             {categoryTitle}
           </h1>
-          <p className="mt-2 text-muted-foreground" data-testid="text-product-count">
-            {filteredProducts.length} {filteredProducts.length !== 1 ? "itens" : "item"} encontrado{filteredProducts.length !== 1 ? "s" : ""}
-          </p>
         </div>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
@@ -179,18 +192,13 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
 
           <div className="flex-1">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2 lg:hidden">
-                <span className="text-sm text-muted-foreground">
-                  {filteredProducts.length} {filteredProducts.length !== 1 ? "itens" : "item"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 ml-auto">
                 <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
                   <SelectTrigger className="w-[180px]" data-testid="select-sort">
                     <SelectValue placeholder="Ordenar por" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="popular">Mais pedidos</SelectItem>
                     <SelectItem value="newest">Mais recentes</SelectItem>
                     <SelectItem value="price-asc">Menor preco</SelectItem>
                     <SelectItem value="price-desc">Maior preco</SelectItem>

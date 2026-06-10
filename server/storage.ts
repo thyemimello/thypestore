@@ -204,6 +204,7 @@ export interface IStorage {
   createOrder(order: InsertOrder): Promise<Order>;
   getOrderById(id: string): Promise<Order | undefined>;
   getOrders(): Promise<Order[]>;
+  getProductOrderCounts(): Promise<Record<string, number>>;
   updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
   getTables(): Promise<Table[]>;
   getTableByNumber(number: string): Promise<Table | undefined>;
@@ -329,6 +330,21 @@ class DatabaseStorage implements IStorage {
   async getOrders(): Promise<Order[]> {
     const result = await pool.query(`SELECT * FROM orders ORDER BY created_at DESC`);
     return result.rows.map(this.mapOrder);
+  }
+  async getProductOrderCounts(): Promise<Record<string, number>> {
+    const result = await pool.query(`SELECT items FROM orders`);
+    const counts: Record<string, number> = {};
+    for (const row of result.rows) {
+      const items = typeof row.items === "string" ? JSON.parse(row.items) : row.items;
+      if (Array.isArray(items)) {
+        for (const it of items) {
+          if (it && it.productId) {
+            counts[it.productId] = (counts[it.productId] || 0) + (Number(it.quantity) || 0);
+          }
+        }
+      }
+    }
+    return counts;
   }
   async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
     const result = await pool.query(

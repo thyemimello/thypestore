@@ -33,6 +33,15 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/products/popular", async (req, res) => {
+    try {
+      const counts = await storage.getProductOrderCounts();
+      res.json(counts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch popularity" });
+    }
+  });
+
   app.get("/api/products/:id", async (req, res) => {
     try {
       const product = await storage.getProductById(req.params.id);
