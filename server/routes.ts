@@ -141,6 +141,13 @@ export async function registerRoutes(
         status: "recebido",
         notes: notes || null,
       });
+      if (type === "delivery" && customerPhone) {
+        try {
+          await storage.upsertWhatsappContactByPhone(customerPhone, customerName || null);
+        } catch (e) {
+          console.error("Falha ao salvar contato do pedido:", e);
+        }
+      }
       res.json(order);
     } catch (error) {
       res.status(500).json({ error: "Failed to create order" });

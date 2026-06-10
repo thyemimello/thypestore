@@ -201,6 +201,7 @@ export interface IStorage {
   createWhatsappContact(contact: InsertWhatsappContact): Promise<WhatsappContact>;
   getWhatsappContacts(): Promise<WhatsappContact[]>;
   deleteWhatsappContact(id: number): Promise<boolean>;
+  upsertWhatsappContactByPhone(phone: string, name: string | null): Promise<void>;
   createOrder(order: InsertOrder): Promise<Order>;
   getOrderById(id: string): Promise<Order | undefined>;
   getOrders(): Promise<Order[]>;
@@ -218,6 +219,7 @@ export interface IStorage {
 async function initializeData() {
   try {
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT false`);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_contacts_phone_digits_uidx ON whatsapp_contacts ((regexp_replace(phone, '\\D', '', 'g')))`);
     await pool.query(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
     await pool.query(`INSERT INTO settings (key, value) VALUES ('popular_mode', 'manual') ON CONFLICT (key) DO NOTHING`);
 
@@ -319,6 +321,25 @@ class DatabaseStorage implements IStorage {
   async deleteWhatsappContact(id: number): Promise<boolean> {
     const result = await db.delete(whatsappContacts).where(eq(whatsappContacts.id, id)).returning();
     return result.length > 0;
+  }
+  async upsertWhatsappContactByPhone(phone: string, name: string | null): Promise<void> {
+    const digits = phone.replace(/\D/g, "");
+    if (!digits) return;
+    const existing = await pool.query(
+      `SELECT id, name FROM whatsapp_contacts WHERE regexp_replace(phone, '\\D', '', 'g') = $1 LIMIT 1`,
+      [digits]
+    );
+    if (existing.rows.length > 0) {
+      const row = existing.rows[0];
+      if (!row.name && name) {
+        await pool.query(`UPDATE whatsapp_contacts SET name = $1 WHERE id = $2`, [name, row.id]);
+      }
+      return;
+    }
+    await pool.query(
+      `INSERT INTO whatsapp_contacts (phone, name) VALUES ($1, $2) ON CONFLICT ((regexp_replace(phone, '\\D', '', 'g'))) DO NOTHING`,
+      [phone, name]
+    );
   }
   async createOrder(orderData: InsertOrder): Promise<Order> {
     const id = randomUUID();
