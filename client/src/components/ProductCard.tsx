@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingCart } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
@@ -69,15 +69,6 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleQuickAdd}
-            aria-label={`Adicionar ${product.name} ao carrinho`}
-            className="absolute bottom-2.5 right-2.5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-200 hover:scale-105 active:scale-90 sm:h-12 sm:w-12"
-            data-testid={`button-quick-add-${product.id}`}
-          >
-            <ShoppingCart className="h-5 w-5" strokeWidth={2.5} />
-          </button>
         </div>
 
         <div className="mt-2.5 space-y-1 sm:mt-3">
@@ -98,6 +89,16 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-xs text-muted-foreground">{product.volume}</p>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={handleQuickAdd}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+          data-testid={`button-quick-add-${product.id}`}
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.5} />
+          Adicionar
+        </button>
       </div>
     </Link>
   );
