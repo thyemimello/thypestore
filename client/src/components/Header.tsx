@@ -66,7 +66,8 @@ export function Header() {
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2 lg:hidden">
+              <div className="flex items-center gap-1">
+              <div className="lg:hidden">
                 <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                   <SheetTrigger asChild>
                     <Button variant="ghost" size="icon" data-testid="button-mobile-menu">
@@ -108,31 +109,6 @@ export function Header() {
                 </Sheet>
               </div>
 
-              <nav className="hidden items-center gap-6 lg:flex">
-                {navLinks.map((link) => (
-                  <Link key={link.href} href={link.href}>
-                    <span
-                      className={`text-sm transition-colors ${
-                        location === link.href
-                          ? "font-semibold text-foreground"
-                          : "font-medium text-muted-foreground"
-                      }`}
-                      data-testid={`link-nav-${link.label.toLowerCase()}`}
-                    >
-                      {link.label}
-                    </span>
-                  </Link>
-                ))}
-              </nav>
-
-              <Link href="/" className="flex-1 text-center lg:flex-none">
-                <span className="flex items-center justify-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
-                  <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
-                  Café Encanto
-                </span>
-              </Link>
-
-              <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -171,6 +147,13 @@ export function Header() {
                   )}
                 </Button>
               </div>
+
+              <Link href="/" data-testid="link-logo-home">
+                <span className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
+                  <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+                  Café Encanto
+                </span>
+              </Link>
             </>
           )}
         </div>
