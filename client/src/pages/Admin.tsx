@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -502,8 +503,14 @@ export default function Admin() {
             <Coffee className="h-6 w-6 text-primary" />
             <h1 className="font-serif text-xl font-semibold">Painel Admin</h1>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary">{products.length} itens</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="hidden sm:inline-flex">{products.length} itens</Badge>
+            <Link href="/">
+              <Button variant="outline" size="sm" className="gap-2" data-testid="button-admin-view-store">
+                <Store className="h-4 w-4" />
+                <span className="hidden sm:inline">Ver loja</span>
+              </Button>
+            </Link>
             <Button variant="ghost" size="icon" onClick={handleLogout} data-testid="button-admin-logout">
               <LogOut className="h-5 w-5" />
             </Button>

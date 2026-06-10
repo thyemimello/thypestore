@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ShoppingCart, Menu, X, Coffee } from "lucide-react";
+import { Search, ShoppingCart, Menu, X, Coffee, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -15,6 +15,18 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { openCart, getItemCount } = useCart();
   const itemCount = getItemCount();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsAdmin(!!localStorage.getItem("admin-token"));
+    check();
+    window.addEventListener("storage", check);
+    window.addEventListener("focus", check);
+    return () => {
+      window.removeEventListener("storage", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [location]);
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
@@ -129,6 +141,18 @@ export function Header() {
                 >
                   <Search className="h-5 w-5" />
                 </Button>
+                {isAdmin && (
+                  <Link href="/admin">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Voltar ao painel"
+                      data-testid="button-go-admin"
+                    >
+                      <LayoutDashboard className="h-5 w-5 text-primary" />
+                    </Button>
+                  </Link>
+                )}
                 <div className="hidden sm:block">
                   <ThemeToggle />
                 </div>
