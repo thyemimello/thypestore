@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -408,13 +408,17 @@ export default function Admin() {
   const [token, setToken] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders" | "tables">("orders");
+  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders" | "tables" | "campaign">("orders");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
   const [showAddContact, setShowAddContact] = useState(false);
   const [newContactPhone, setNewContactPhone] = useState("");
   const [newContactName, setNewContactName] = useState("");
+  const [campaignText, setCampaignText] = useState("");
+  const [campaignImageUrl, setCampaignImageUrl] = useState<string | null>(null);
+  const [campaignImagePreview, setCampaignImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -433,7 +437,7 @@ export default function Admin() {
 
   const { data: contacts = [], isLoading: contactsLoading } = useQuery<WhatsappContact[]>({
     queryKey: ["/api/admin/whatsapp-contacts"],
-    enabled: !!token && activeTab === "contacts",
+    enabled: !!token && (activeTab === "contacts" || activeTab === "campaign"),
     queryFn: async () => { const res = await apiRequest("GET", "/api/admin/whatsapp-contacts"); return res.json(); },
   });
 
@@ -466,7 +470,40 @@ export default function Admin() {
     else setSendQueue({ phones, message, index: index + 1 });
   };
 
-  const getSelectedPhones = () => contacts.filter((c) => selectedContacts.has(c.id)).map((c) => c.phone.replace(/\D/g, ""));
+  const getSelectedPhones = () => contacts.filter((c) => selectedContacts.has(c.id)).map((c) => { const d = c.phone.replace(/\D/g, ""); return d.length <= 11 ? `55${d}` : d; });
+
+  const handleCampaignImage = (file: File) => {
+    if (!file.type.startsWith("image/")) { toast({ title: "Selecione um arquivo de imagem", variant: "destructive" }); return; }
+    if (file.size > 10 * 1024 * 1024) { toast({ title: "Imagem muito grande (máx. 10MB)", variant: "destructive" }); return; }
+    setUploadingImage(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await apiRequest("POST", "/api/admin/upload", { image: reader.result });
+        const data = await res.json();
+        setCampaignImageUrl(data.url);
+        setCampaignImagePreview(reader.result as string);
+        toast({ title: "Imagem carregada!" });
+      } catch {
+        toast({ title: "Erro ao enviar imagem", variant: "destructive" });
+      } finally {
+        setUploadingImage(false);
+      }
+    };
+    reader.onerror = () => { setUploadingImage(false); toast({ title: "Erro ao ler imagem", variant: "destructive" }); };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSendCampaign = () => {
+    const phones = getSelectedPhones();
+    if (phones.length === 0) { toast({ title: "Selecione pelo menos um contato", variant: "destructive" }); return; }
+    if (!campaignText.trim() && !campaignImageUrl) { toast({ title: "Adicione um texto ou uma imagem", variant: "destructive" }); return; }
+    const parts: string[] = [];
+    if (campaignText.trim()) parts.push(campaignText.trim());
+    if (campaignImageUrl) parts.push(`${window.location.origin}${campaignImageUrl}`);
+    const message = encodeURIComponent(parts.join("\n\n"));
+    openNextWhatsApp(phones, message, 0);
+  };
 
   const handleSendCatalog = () => {
     const phones = getSelectedPhones();
@@ -550,6 +587,7 @@ export default function Admin() {
             { key: "products", label: "Cardápio", icon: Coffee },
             { key: "tables", label: "Mesas", icon: QrCode },
             { key: "contacts", label: "Contatos", icon: MessageCircle },
+            { key: "campaign", label: "Campanha", icon: Megaphone },
           ].map(({ key, label, icon: Icon }) => (
             <button key={key} onClick={() => setActiveTab(key as any)}
               className={`flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${activeTab === key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
@@ -660,6 +698,99 @@ export default function Admin() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === "campaign" && (
+          <div>
+            <div className="mb-4">
+              <h2 className="text-2xl font-semibold">Campanha WhatsApp</h2>
+              <p className="text-sm text-muted-foreground">Envie uma imagem e/ou um texto para os contatos selecionados</p>
+            </div>
+
+            <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+              A imagem é enviada como um link com pré-visualização. O WhatsApp não permite anexar o arquivo automaticamente, então o cliente toca no link para ver a imagem.
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h3 className="font-medium">Imagem</h3>
+                  {campaignImagePreview ? (
+                    <div className="space-y-2">
+                      <img src={campaignImagePreview} alt="Prévia da campanha" className="max-h-64 w-full rounded-md object-contain bg-muted" data-testid="img-campaign-preview" />
+                      <Button variant="outline" size="sm" className="gap-1 text-destructive" onClick={() => { setCampaignImageUrl(null); setCampaignImagePreview(null); }} data-testid="button-remove-campaign-image">
+                        <X className="h-3 w-3" /> Remover imagem
+                      </Button>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed p-8 text-center text-muted-foreground hover:bg-muted/50" data-testid="label-upload-campaign-image">
+                      {uploadingImage ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                      <span className="text-sm">{uploadingImage ? "Enviando..." : "Clique para enviar uma imagem"}</span>
+                      <span className="text-xs">PNG, JPG, WEBP ou GIF (máx. 10MB)</span>
+                      <input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleCampaignImage(f); e.target.value = ""; }} data-testid="input-campaign-image" />
+                    </label>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h3 className="font-medium">Mensagem (opcional)</h3>
+                  <Textarea rows={8} placeholder="Escreva a mensagem que será enviada junto com a imagem..." value={campaignText} onChange={(e) => setCampaignText(e.target.value)} data-testid="input-campaign-text" />
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button className="gap-2" onClick={handleSendCampaign} disabled={!!sendQueue || uploadingImage} data-testid="button-send-campaign">
+                <Send className="h-4 w-4" /> Enviar para {selectedContacts.size} selecionado(s)
+              </Button>
+              {selectedContacts.size > 0 && (
+                <Button variant="outline" className="gap-1 text-destructive" onClick={() => setSelectedContacts(new Set())} data-testid="button-clear-campaign-selection"><X className="h-3 w-3" /> Limpar seleção</Button>
+              )}
+            </div>
+
+            {sendQueue && sendQueue.index < sendQueue.phones.length && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-green-600/30 bg-green-600/5 p-3">
+                <MessageCircle className="h-4 w-4 text-green-600" />
+                <span className="text-sm font-medium">Enviado {sendQueue.index} de {sendQueue.phones.length}</span>
+                <Button size="sm" className="gap-1" onClick={() => openNextWhatsApp(sendQueue.phones, sendQueue.message, sendQueue.index)} data-testid="button-campaign-send-next"><Send className="h-3 w-3" /> Próximo contato</Button>
+                <Button size="sm" variant="outline" onClick={() => setSendQueue(null)} data-testid="button-campaign-cancel-send">Cancelar</Button>
+              </div>
+            )}
+
+            <div className="mt-6">
+              <h3 className="mb-2 font-medium">Selecione os contatos</h3>
+              {contactsLoading ? (
+                <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
+              ) : contacts.length === 0 ? (
+                <Card><CardContent className="flex flex-col items-center justify-center p-12 text-center"><MessageCircle className="mb-3 h-12 w-12 text-muted-foreground/30" /><p className="text-lg font-medium">Nenhum contato ainda</p><p className="text-sm text-muted-foreground">Os números aparecem aqui quando os clientes fazem pedidos.</p></CardContent></Card>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3 px-2 pb-1">
+                    <button onClick={() => selectedContacts.size === contacts.length ? setSelectedContacts(new Set()) : setSelectedContacts(new Set(contacts.map(c => c.id)))} className="text-muted-foreground" data-testid="button-campaign-select-all">
+                      {selectedContacts.size === contacts.length ? <CheckSquare className="h-5 w-5 text-primary" /> : <Square className="h-5 w-5" />}
+                    </button>
+                    <span className="text-xs text-muted-foreground">{selectedContacts.size === contacts.length ? "Desmarcar todos" : "Selecionar todos"}</span>
+                  </div>
+                  {contacts.map((contact) => (
+                    <Card key={contact.id} data-testid={`campaign-contact-${contact.id}`}>
+                      <CardContent className="flex items-center gap-3 p-3">
+                        <button onClick={() => { setSelectedContacts((prev) => { const next = new Set(prev); if (next.has(contact.id)) next.delete(contact.id); else next.add(contact.id); return next; }); }} data-testid={`campaign-checkbox-contact-${contact.id}`}>
+                          {selectedContacts.has(contact.id) ? <CheckSquare className="h-5 w-5 text-primary" /> : <Square className="h-5 w-5 text-muted-foreground" />}
+                        </button>
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-600/10"><Phone className="h-4 w-4 text-green-600" /></div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium">{contact.phone}</p>
+                          {contact.name && <p className="text-sm text-muted-foreground truncate">{contact.name}</p>}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

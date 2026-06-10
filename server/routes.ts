@@ -1,8 +1,12 @@
-import type { Express, Request, Response, NextFunction } from "express";
+import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
+import fs from "fs";
+import path from "path";
+
+const uploadsDir = path.resolve(process.cwd(), "uploads");
 
 const adminSessions = new Map<string, string>();
 
@@ -18,6 +22,31 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  app.use("/uploads", express.static(uploadsDir));
+
+  app.post("/api/admin/upload", requireAdmin, express.json({ limit: "12mb" }), async (req, res) => {
+    try {
+      const { image } = req.body as { image?: string };
+      const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/) : null;
+      if (!match) {
+        return res.status(400).json({ error: "Imagem inválida" });
+      }
+      const ext = match[1] === "jpeg" ? "jpg" : match[1];
+      const buffer = Buffer.from(match[2], "base64");
+      if (buffer.length > 10 * 1024 * 1024) {
+        return res.status(400).json({ error: "Imagem muito grande (máx. 10MB)" });
+      }
+      const fileName = `${randomUUID()}.${ext}`;
+      fs.writeFileSync(path.join(uploadsDir, fileName), buffer);
+      res.json({ url: `/uploads/${fileName}` });
+    } catch (error) {
+      res.status(500).json({ error: "Falha ao enviar imagem" });
+    }
+  });
+
   app.get("/api/products", async (req, res) => {
     try {
       const { category } = req.query;
