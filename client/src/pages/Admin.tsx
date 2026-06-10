@@ -63,20 +63,6 @@ const statusConfig: Record<string, { label: string; color: string; icon: any; ne
   cancelado: { label: "Cancelado", color: "bg-red-500", icon: X },
 };
 
-function statusCustomerMessage(order: Order, newStatus: string): string {
-  const id = order.id.slice(0, 8).toUpperCase();
-  const lines: Record<string, string> = {
-    preparando: "Estamos preparando seu pedido com carinho! 👨‍🍳",
-    a_caminho: "Seu pedido saiu para entrega e está a caminho! 🚴",
-    pronto: "Seu pedido está pronto para retirada! ✅",
-    entregue: "Seu pedido foi entregue. Bom apetite e obrigado pela preferência! ☕",
-    cancelado: "Seu pedido foi cancelado. Em caso de dúvida, fale conosco.",
-  };
-  const line = lines[newStatus] || `Status atualizado: ${statusConfig[newStatus]?.label || newStatus}`;
-  const track = `${window.location.origin}/pedido/${order.id}`;
-  return `Olá ${order.customerName}! Atualização do seu pedido #${id} na Café Encanto:\n\n${line}\n\nAcompanhe em tempo real: ${track}`;
-}
-
 function formatPrice(price: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(price);
 }
@@ -390,12 +376,7 @@ function OrdersTab({ token }: { token: string }) {
 
                   <div className="mt-3 flex flex-wrap gap-2">
                     {st.next && (
-                      <Button size="sm" className="gap-1" onClick={() => {
-                        if (order.orderType === "delivery" && order.customerPhone && st.next) {
-                          window.open(buildWhatsAppLink(order.customerPhone, statusCustomerMessage(order, st.next)), "_blank");
-                        }
-                        updateStatusMutation.mutate({ id: order.id, status: st.next! });
-                      }} disabled={updateStatusMutation.isPending} data-testid={`button-advance-${order.id}`}>
+                      <Button size="sm" className="gap-1" onClick={() => updateStatusMutation.mutate({ id: order.id, status: st.next! })} disabled={updateStatusMutation.isPending} data-testid={`button-advance-${order.id}`}>
                         <CheckCircle className="h-3 w-3" /> {st.nextLabel}
                       </Button>
                     )}
@@ -405,14 +386,7 @@ function OrdersTab({ token }: { token: string }) {
                       </Button>
                     )}
                     {order.status !== "entregue" && order.status !== "cancelado" && (
-                      <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => {
-                        if (window.confirm("Cancelar este pedido?")) {
-                          if (order.orderType === "delivery" && order.customerPhone) {
-                            window.open(buildWhatsAppLink(order.customerPhone, statusCustomerMessage(order, "cancelado")), "_blank");
-                          }
-                          updateStatusMutation.mutate({ id: order.id, status: "cancelado" });
-                        }
-                      }} data-testid={`button-cancel-${order.id}`}>
+                      <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => { if (window.confirm("Cancelar este pedido?")) updateStatusMutation.mutate({ id: order.id, status: "cancelado" }); }} data-testid={`button-cancel-${order.id}`}>
                         <X className="h-3 w-3" /> Cancelar
                       </Button>
                     )}
