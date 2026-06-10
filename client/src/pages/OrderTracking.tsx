@@ -1,10 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "wouter";
-import { Coffee, CheckCircle, Clock, ChefHat, Bike, Package } from "lucide-react";
+import { useParams, Link } from "wouter";
+import { Coffee, CheckCircle, Clock, ChefHat, Bike, Package, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Order, OrderItem } from "@shared/schema";
+
+const paymentLabels: Record<string, string> = {
+  pix: "Pix",
+  cartao: "Cartão",
+  entrega: "Na entrega",
+};
 
 const statusConfig = {
   recebido: {
@@ -179,6 +186,14 @@ export default function OrderTracking() {
                       <span className="font-medium">{order.tableNumber}</span>
                     </div>
                   )}
+                  {order.orderType === "delivery" && order.paymentMethod && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Pagamento</span>
+                      <span className="font-medium" data-testid="text-payment-method">
+                        {paymentLabels[order.paymentMethod] || order.paymentMethod}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 border-t pt-4 space-y-2">
@@ -205,6 +220,15 @@ export default function OrderTracking() {
             <p className="text-center text-xs text-muted-foreground">
               Esta página atualiza automaticamente a cada 15 segundos
             </p>
+
+            <div className="flex justify-center pt-2">
+              <Button asChild variant="outline" className="gap-2" data-testid="button-back-menu">
+                <Link href="/">
+                  <ArrowLeft className="h-4 w-4" />
+                  Voltar ao cardápio
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
       </div>

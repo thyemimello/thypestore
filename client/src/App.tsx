@@ -27,7 +27,6 @@ function Router() {
       <Route path="/produtos">{() => <Products />}</Route>
       <Route path="/promocoes">{() => <Products forcePromo />}</Route>
       <Route path="/produto/:id" component={ProductDetail} />
-      <Route path="/pedido/:id" component={OrderTracking} />
       <Route component={NotFound} />
     </Switch>
   );

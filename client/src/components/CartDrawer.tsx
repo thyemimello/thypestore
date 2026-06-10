@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, X, ShoppingBag, Truck, QrCode, MapPin, User, Phone, CreditCard, Banknote, ArrowLeft, Check } from "lucide-react";
 import { SiWhatsapp, SiPix } from "react-icons/si";
@@ -19,6 +19,7 @@ import type { Product } from "@shared/schema";
 export function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, updateQuantity, clearCart, tableNumber } = useCart();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<"info" | "payment">("info");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "cartao" | "entrega" | null>(null);
@@ -149,13 +150,14 @@ export function CartDrawer() {
       window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
 
       toast({
-        title: "Pedido enviado!",
-        description: `Acompanhe em /pedido/${order.id}`,
+        title: "Pedido confirmado!",
+        description: "Acompanhe o status do seu pedido em tempo real.",
       });
 
       clearCart();
       setCheckoutOpen(false);
       setForm({ customerName: "", customerPhone: "", customerAddress: "", notes: "" });
+      setLocation(`/pedido/${order.id}`);
     } catch {
       toast({ title: "Erro ao enviar pedido", variant: "destructive" });
     } finally {
