@@ -26,11 +26,18 @@ export function CartDrawer() {
   const [submitting, setSubmitting] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
   const [foundReturning, setFoundReturning] = useState(false);
+  const [cepLoading, setCepLoading] = useState(false);
   const [form, setForm] = useState({
     customerName: "",
     customerPhone: "",
     customerAddress: "",
     notes: "",
+    cep: "",
+    addressStreet: "",
+    addressNeighborhood: "",
+    addressCity: "",
+    addressNumber: "",
+    addressComplement: "",
   });
 
   const paymentLabels: Record<"pix" | "cartao" | "entrega", string> = {
@@ -45,6 +52,69 @@ export function CartDrawer() {
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
+
+  const formatPhone = (value: string) => {
+    const d = value.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 2) return d ? `(${d}` : "";
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7, 11)}`;
+  };
+
+  const formatCep = (value: string) => {
+    const d = value.replace(/\D/g, "").slice(0, 8);
+    return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+  };
+
+  const buildAddress = (a: {
+    addressStreet: string; addressNumber: string; addressComplement: string;
+    addressNeighborhood: string; addressCity: string; cep: string;
+  }) => {
+    const line1 = [a.addressStreet, a.addressNumber].map((s) => s.trim()).filter(Boolean).join(", ");
+    const parts = [line1, a.addressComplement, a.addressNeighborhood, a.addressCity].map((s) => s.trim()).filter(Boolean);
+    let result = parts.join(" - ");
+    if (a.cep.trim()) result += `${result ? " - " : ""}CEP ${a.cep.trim()}`;
+    return result;
+  };
+
+  const updateAddress = (patch: Partial<typeof form>) => {
+    setForm((prev) => {
+      const merged = { ...prev, ...patch };
+      return { ...merged, customerAddress: buildAddress(merged) };
+    });
+  };
+
+  const fetchCep = async (digits: string) => {
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      const data = await res.json();
+      if (data.erro) {
+        toast({ title: "CEP não encontrado", description: "Confira o número ou preencha o endereço manualmente.", variant: "destructive" });
+        return;
+      }
+      setForm((prev) => {
+        const merged = {
+          ...prev,
+          addressStreet: data.logradouro || prev.addressStreet,
+          addressNeighborhood: data.bairro || "",
+          addressCity: [data.localidade, data.uf].filter(Boolean).join("/"),
+        };
+        return { ...merged, customerAddress: buildAddress(merged) };
+      });
+      toast({ title: "Endereço encontrado! 📍", description: "Agora preencha o número e o complemento." });
+    } catch {
+      toast({ title: "Erro ao buscar o CEP", variant: "destructive" });
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
+  const handleCepChange = (value: string) => {
+    const masked = formatCep(value);
+    updateAddress({ cep: masked });
+    if (masked.replace(/\D/g, "").length === 8) fetchCep(masked.replace(/\D/g, ""));
+  };
 
   useEffect(() => {
     if (isMesa) return;
@@ -61,11 +131,14 @@ export function CartDrawer() {
         const data = await res.json();
         if (cancelled) return;
         if (data && (data.customerName || data.customerAddress)) {
-          setForm((prev) => ({
-            ...prev,
-            customerName: prev.customerName.trim() || data.customerName || "",
-            customerAddress: prev.customerAddress.trim() || data.customerAddress || "",
-          }));
+          setForm((prev) => {
+            const merged = {
+              ...prev,
+              customerName: prev.customerName.trim() || data.customerName || "",
+              addressStreet: prev.addressStreet.trim() || data.customerAddress || "",
+            };
+            return { ...merged, customerAddress: buildAddress(merged) };
+          });
           if (!foundReturning) {
             setFoundReturning(true);
             toast({ title: "Bem-vindo de volta! 👋", description: "Preenchemos seus dados do último pedido." });
@@ -113,6 +186,14 @@ export function CartDrawer() {
     }
     if (checkoutType === "delivery" && !form.customerPhone.trim()) {
       toast({ title: "Preencha o telefone", variant: "destructive" });
+      return false;
+    }
+    if (checkoutType === "delivery" && !form.addressStreet.trim()) {
+      toast({ title: "Informe a rua / logradouro", variant: "destructive" });
+      return false;
+    }
+    if (checkoutType === "delivery" && !form.addressNumber.trim() && !/\d/.test(form.addressStreet)) {
+      toast({ title: "Informe o número do endereço", variant: "destructive" });
       return false;
     }
     if (checkoutType === "delivery" && !form.customerAddress.trim()) {
@@ -199,7 +280,7 @@ export function CartDrawer() {
 
       clearCart();
       setCheckoutOpen(false);
-      setForm({ customerName: "", customerPhone: "", customerAddress: "", notes: "" });
+      setForm({ customerName: "", customerPhone: "", customerAddress: "", notes: "", cep: "", addressStreet: "", addressNeighborhood: "", addressCity: "", addressNumber: "", addressComplement: "" });
       setLocation(`/pedido/${order.id}`);
     } catch {
       toast({ title: "Erro ao enviar pedido", variant: "destructive" });
@@ -368,7 +449,8 @@ export function CartDrawer() {
                       placeholder="(47) 99999-9999"
                       className="pl-9 pr-9"
                       value={form.customerPhone}
-                      onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                      inputMode="numeric"
+                      onChange={(e) => setForm({ ...form, customerPhone: formatPhone(e.target.value) })}
                       data-testid="input-customer-phone"
                     />
                     {lookingUp && (
@@ -400,20 +482,93 @@ export function CartDrawer() {
                 </div>
 
                 {!isMesa && (
-                  <div>
-                    <Label htmlFor="customerAddress">Endereço de entrega</Label>
-                    <div className="relative mt-1">
-                      <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="customerAddress"
-                        placeholder="Rua, número, bairro"
-                        className="pl-9"
-                        value={form.customerAddress}
-                        onChange={(e) => setForm({ ...form, customerAddress: e.target.value })}
-                        data-testid="input-customer-address"
-                      />
+                  <>
+                    <div>
+                      <Label htmlFor="cep">CEP</Label>
+                      <div className="relative mt-1">
+                        <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="cep"
+                          inputMode="numeric"
+                          placeholder="00000-000"
+                          className="pl-9 pr-9"
+                          value={form.cep}
+                          onChange={(e) => handleCepChange(e.target.value)}
+                          data-testid="input-customer-cep"
+                        />
+                        {cepLoading && (
+                          <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">Digite o CEP para buscar o endereço automaticamente.</p>
                     </div>
-                  </div>
+
+                    <div>
+                      <Label htmlFor="addressStreet">Rua / Logradouro</Label>
+                      <div className="relative mt-1">
+                        <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="addressStreet"
+                          placeholder="Rua, avenida..."
+                          className="pl-9"
+                          value={form.addressStreet}
+                          onChange={(e) => updateAddress({ addressStreet: e.target.value })}
+                          data-testid="input-customer-street"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="addressNumber">Número</Label>
+                        <Input
+                          id="addressNumber"
+                          inputMode="numeric"
+                          placeholder="123"
+                          className="mt-1"
+                          value={form.addressNumber}
+                          onChange={(e) => updateAddress({ addressNumber: e.target.value })}
+                          data-testid="input-customer-number"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="addressComplement">Complemento</Label>
+                        <Input
+                          id="addressComplement"
+                          placeholder="Apto, bloco..."
+                          className="mt-1"
+                          value={form.addressComplement}
+                          onChange={(e) => updateAddress({ addressComplement: e.target.value })}
+                          data-testid="input-customer-complement"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="addressNeighborhood">Bairro</Label>
+                        <Input
+                          id="addressNeighborhood"
+                          placeholder="Bairro"
+                          className="mt-1"
+                          value={form.addressNeighborhood}
+                          onChange={(e) => updateAddress({ addressNeighborhood: e.target.value })}
+                          data-testid="input-customer-neighborhood"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="addressCity">Cidade</Label>
+                        <Input
+                          id="addressCity"
+                          placeholder="Cidade"
+                          className="mt-1"
+                          value={form.addressCity}
+                          onChange={(e) => updateAddress({ addressCity: e.target.value })}
+                          data-testid="input-customer-city"
+                        />
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <div>
