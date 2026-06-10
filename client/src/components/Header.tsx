@@ -33,8 +33,8 @@ export function Header() {
   });
 
   const navLinks = [
-    { href: "/", label: "Início" },
-    { href: "/produtos", label: "Cardápio" },
+    { href: "/inicio", label: "Início" },
+    { href: "/", label: "Cardápio" },
     ...categories.slice(0, 4).map((cat) => ({
       href: `/produtos?categoria=${cat.slug}`,
       label: cat.name,
@@ -77,7 +77,7 @@ export function Header() {
                   <SheetContent side="left" className="w-[280px] p-0">
                     <div className="flex flex-col">
                       <div className="border-b p-4">
-                        <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+                        <Link href="/inicio" onClick={() => setMobileMenuOpen(false)}>
                           <span className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight" data-testid="text-logo-mobile">
                             <Coffee className="h-6 w-6 text-primary" />
                             Café Encanto
@@ -148,7 +148,7 @@ export function Header() {
                 </Button>
               </div>
 
-              <Link href="/" data-testid="link-logo-home">
+              <Link href="/inicio" data-testid="link-logo-home">
                 <span className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
                   <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
                   Café Encanto
