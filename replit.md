@@ -10,7 +10,7 @@ Itamar Vinhos is a wine e-commerce store built with a modern full-stack architec
 - Brand: "Itamar Vinhos" with wine-themed color palette (burgundy/wine reds)
 - WhatsApp number: 5547988140013 (+55 47 98814-0013)
 - Location: Itajai, Santa Catarina
-- Admin credentials: username "admin", password "Senha123@Xavier"
+- Admin credentials: username "admin", password "Senha123@"
 
 ## Recent Changes
 

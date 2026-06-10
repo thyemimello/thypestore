@@ -234,7 +234,7 @@ async function initializeData() {
 
     const existingUsers = await db.select().from(users);
     if (existingUsers.length === 0) {
-      const hashedPassword = await bcrypt.hash("Senha123@Xavier", 10);
+      const hashedPassword = await bcrypt.hash("Senha123@", 10);
       await db.insert(users).values({ id: randomUUID(), username: "admin", password: hashedPassword, isAdmin: true });
       console.log("✓ Admin user created");
     }
