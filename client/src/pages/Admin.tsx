@@ -67,6 +67,13 @@ function formatPrice(price: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(price);
 }
 
+function buildWhatsAppLink(phone: string, message?: string) {
+  const digits = phone.replace(/\D/g, "");
+  const number = digits.length <= 11 ? `55${digits}` : digits;
+  const base = `https://wa.me/${number}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+}
+
 function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -381,7 +388,7 @@ function OrdersTab({ token }: { token: string }) {
                         <X className="h-3 w-3" /> Cancelar
                       </Button>
                     )}
-                    <a href={`https://wa.me/${order.customerPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">
+                    <a href={buildWhatsAppLink(order.customerPhone, `Olá ${order.customerName}! Sobre o seu pedido #${order.id.slice(0, 8).toUpperCase()} na Café Encanto:`)} target="_blank" rel="noopener noreferrer">
                       <Button size="sm" variant="outline" className="gap-1" data-testid={`button-whatsapp-order-${order.id}`}>
                         <MessageCircle className="h-3 w-3" /> WhatsApp
                       </Button>
