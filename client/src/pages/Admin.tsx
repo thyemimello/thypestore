@@ -126,6 +126,12 @@ function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
               {loading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
+          <Link href="/">
+            <Button variant="ghost" className="mt-3 w-full gap-2 text-muted-foreground" data-testid="button-back-to-store">
+              <Store className="h-4 w-4" />
+              Voltar ao cardápio
+            </Button>
+          </Link>
         </CardContent>
       </Card>
     </div>
