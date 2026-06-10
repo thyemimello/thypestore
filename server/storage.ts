@@ -232,11 +232,14 @@ async function initializeData() {
     }
     console.log(`✓ ${cafeProducts.length} café products loaded`);
 
-    const existingUsers = await db.select().from(users);
-    if (existingUsers.length === 0) {
-      const hashedPassword = await bcrypt.hash("Senha123@", 10);
+    const hashedPassword = await bcrypt.hash("Senha123@", 10);
+    const existingAdmin = await db.select().from(users).where(eq(users.username, "admin"));
+    if (existingAdmin.length === 0) {
       await db.insert(users).values({ id: randomUUID(), username: "admin", password: hashedPassword, isAdmin: true });
       console.log("✓ Admin user created");
+    } else {
+      await db.update(users).set({ password: hashedPassword, isAdmin: true }).where(eq(users.username, "admin"));
+      console.log("✓ Admin password synced");
     }
 
     await pool.query(`
@@ -267,6 +270,84 @@ async function initializeData() {
         created_at TIMESTAMP DEFAULT NOW()
       )
     `);
+
+    const tableSeedFlag = await pool.query("SELECT value FROM settings WHERE key = 'table_seeded'");
+    if (tableSeedFlag.rows.length === 0) {
+      const existingTables = await db.select().from(tables);
+      if (existingTables.length === 0) {
+        await db.insert(tables).values({ id: randomUUID(), number: "7", name: "Varanda" });
+        console.log("✓ Default table (mesa) created");
+      }
+      await pool.query("INSERT INTO settings (key, value) VALUES ('table_seeded', '1') ON CONFLICT (key) DO NOTHING");
+    }
+
+    const ordersSeedFlag = await pool.query("SELECT value FROM settings WHERE key = 'test_orders_seeded'");
+    if (ordersSeedFlag.rows.length === 0) {
+      const existingOrders = await db.select().from(orders);
+      if (existingOrders.length === 0) {
+        const now = Date.now();
+        const sampleOrders = [
+          {
+            id: randomUUID(),
+            customerName: "Maria Silva",
+            customerPhone: "(47) 99999-1111",
+            customerAddress: "Rua das Flores, 123 - Centro - Itajaí/SC",
+            tableNumber: null,
+            orderType: "delivery",
+            paymentMethod: "pix",
+            items: [
+              { productId: "c01", name: "Espresso Tradicional", price: 8, quantity: 2 },
+              { productId: "d01", name: "Croissant de Manteiga", price: 12, quantity: 1 },
+            ],
+            total: 28,
+            status: "recebido",
+            notes: "Sem açúcar, por favor",
+            createdAt: new Date(now - 1000 * 60 * 10),
+            updatedAt: new Date(now - 1000 * 60 * 10),
+          },
+          {
+            id: randomUUID(),
+            customerName: "João Souza",
+            customerPhone: "(47) 99999-2222",
+            customerAddress: null,
+            tableNumber: "7",
+            orderType: "mesa",
+            paymentMethod: "cartao",
+            items: [
+              { productId: "c02", name: "Cappuccino Cremoso", price: 14, quantity: 1 },
+              { productId: "s01", name: "Pão de Queijo", price: 8, quantity: 3 },
+            ],
+            total: 38,
+            status: "preparando",
+            notes: null,
+            createdAt: new Date(now - 1000 * 60 * 25),
+            updatedAt: new Date(now - 1000 * 60 * 20),
+          },
+          {
+            id: randomUUID(),
+            customerName: "Ana Costa",
+            customerPhone: "(47) 99999-3333",
+            customerAddress: "Av. Brasil, 456 - Fazenda - Itajaí/SC",
+            tableNumber: null,
+            orderType: "delivery",
+            paymentMethod: "dinheiro",
+            items: [
+              { productId: "b02", name: "Limonada Suíça", price: 14, quantity: 2 },
+            ],
+            total: 28,
+            status: "entregue",
+            notes: null,
+            createdAt: new Date(now - 1000 * 60 * 90),
+            updatedAt: new Date(now - 1000 * 60 * 60),
+          },
+        ];
+        for (const order of sampleOrders) {
+          await db.insert(orders).values(order);
+        }
+        console.log(`✓ ${sampleOrders.length} sample test orders created`);
+      }
+      await pool.query("INSERT INTO settings (key, value) VALUES ('test_orders_seeded', '1') ON CONFLICT (key) DO NOTHING");
+    }
   } catch (error) {
     console.error("Error initializing data:", error);
   }
