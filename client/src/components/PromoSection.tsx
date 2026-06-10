@@ -16,7 +16,7 @@ export function PromoSection({ products }: PromoSectionProps) {
   return (
     <section className="py-12 md:py-16" data-testid="section-promos">
       <div className="mx-auto max-w-7xl px-4">
-        <div className="mb-8 rounded-md bg-[hsl(350,65%,25%)] dark:bg-[hsl(350,50%,20%)] p-6 md:p-8">
+        <div className="mb-8 rounded-md bg-[hsl(25,65%,25%)] dark:bg-[hsl(25,50%,20%)] p-6 md:p-8">
           <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
@@ -24,10 +24,10 @@ export function PromoSection({ products }: PromoSectionProps) {
               </div>
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-white sm:text-3xl" data-testid="text-promo-title">
-                  Promoções Especiais
+                  Ofertas do Dia
                 </h2>
                 <p className="mt-1 text-white/80">
-                  Vinhos selecionados com precos imperdíveis
+                  Itens selecionados com preços imperdíveis
                 </p>
               </div>
             </div>

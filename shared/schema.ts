@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, real, boolean, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, real, boolean, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -74,3 +74,29 @@ export const whatsappContacts = pgTable("whatsapp_contacts", {
 export const insertWhatsappContactSchema = createInsertSchema(whatsappContacts).omit({ id: true, createdAt: true });
 export type InsertWhatsappContact = z.infer<typeof insertWhatsappContactSchema>;
 export type WhatsappContact = typeof whatsappContacts.$inferSelect;
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+export const orders = pgTable("orders", {
+  id: varchar("id", { length: 50 }).primaryKey(),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  customerAddress: text("customer_address"),
+  tableNumber: text("table_number"),
+  orderType: text("order_type").notNull().default("delivery"),
+  items: jsonb("items").notNull(),
+  total: real("total").notNull(),
+  status: text("status").notNull().default("recebido"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Order = typeof orders.$inferSelect;

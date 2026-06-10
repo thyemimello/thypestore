@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ShoppingBag, Menu, X, Wine } from "lucide-react";
+import { Search, ShoppingBag, Menu, X, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -21,13 +21,13 @@ export function Header() {
   });
 
   const navLinks = [
-    { href: "/", label: "Inicio" },
-    { href: "/produtos", label: "Todos" },
+    { href: "/", label: "Início" },
+    { href: "/produtos", label: "Cardápio" },
     ...categories.slice(0, 4).map((cat) => ({
       href: `/produtos?categoria=${cat.slug}`,
       label: cat.name,
     })),
-    { href: "/promocoes", label: "Promoções" },
+    { href: "/promocoes", label: "Ofertas" },
   ];
 
   return (
@@ -38,7 +38,7 @@ export function Header() {
             <div className="flex flex-1 items-center gap-2">
               <Input
                 type="search"
-                placeholder="Buscar vinhos..."
+                placeholder="Buscar no cardápio..."
                 className="flex-1"
                 autoFocus
                 data-testid="input-search"
@@ -66,8 +66,8 @@ export function Header() {
                       <div className="border-b p-4">
                         <Link href="/" onClick={() => setMobileMenuOpen(false)}>
                           <span className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight" data-testid="text-logo-mobile">
-                            <Wine className="h-6 w-6 text-primary" />
-                            Itamar Vinhos
+                            <Coffee className="h-6 w-6 text-primary" />
+                            Café Encanto
                           </span>
                         </Link>
                       </div>
@@ -115,8 +115,8 @@ export function Header() {
 
               <Link href="/" className="flex-1 text-center lg:flex-none">
                 <span className="flex items-center justify-center gap-2 font-serif text-xl font-semibold tracking-tight sm:text-2xl" data-testid="text-logo">
-                  <Wine className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
-                  Itamar Vinhos
+                  <Coffee className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+                  Café Encanto
                 </span>
               </Link>
 

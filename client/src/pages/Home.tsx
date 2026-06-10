@@ -49,8 +49,8 @@ export default function Home() {
           <PromoSection products={promoProducts} />
           <ProductGrid
             products={newArrivals}
-            title="Novidades"
-            subtitle="Vinhos recem-chegados selecionados para voce"
+            title="Novidades do Cardápio"
+            subtitle="Novas delícias preparadas com muito carinho para você"
           />
         </>
       )}

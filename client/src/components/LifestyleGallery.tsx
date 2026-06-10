@@ -3,38 +3,38 @@ import { Link } from "wouter";
 const galleryImages = [
   {
     id: 1,
-    src: "https://images.unsplash.com/photo-1474722883778-792e7990302f?w=600&q=80",
-    alt: "Vinho tinto elegante",
+    src: "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=600&q=80",
+    alt: "Barista preparando café",
     span: "col-span-1 row-span-1",
   },
   {
     id: 2,
-    src: "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?w=600&q=80",
-    alt: "Adega de vinhos",
+    src: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=600&q=80",
+    alt: "Interior aconchegante da cafeteria",
     span: "col-span-1 row-span-2",
   },
   {
     id: 3,
-    src: "https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=600&q=80",
-    alt: "Vinho rose",
+    src: "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?w=600&q=80",
+    alt: "Doces artesanais",
     span: "col-span-1 row-span-1",
   },
   {
     id: 4,
-    src: "https://images.unsplash.com/photo-1566995541428-f2246c17cda1?w=600&q=80",
-    alt: "Vinhedos",
+    src: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=600&q=80",
+    alt: "Café latte art",
     span: "col-span-1 row-span-1",
   },
   {
     id: 5,
-    src: "https://images.unsplash.com/photo-1547595628-c61a29f496f0?w=600&q=80",
-    alt: "Degustacao de vinho",
+    src: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600&q=80",
+    alt: "Pães frescos",
     span: "col-span-1 row-span-1",
   },
   {
     id: 6,
-    src: "https://images.unsplash.com/photo-1568213816046-0ee1c42bd559?w=600&q=80",
-    alt: "Garrafas de vinho",
+    src: "https://images.unsplash.com/photo-1516684732162-798a0062be99?w=600&q=80",
+    alt: "Mesa de café da manhã",
     span: "col-span-1 row-span-1",
   },
 ];
@@ -45,10 +45,10 @@ export function LifestyleGallery() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
           <h2 className="font-serif text-3xl font-semibold md:text-4xl">
-            O Mundo dos Vinhos
+            Nosso Ambiente
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Das vinhas a sua taca, uma experiencia unica
+            Um cantinho especial para momentos únicos
           </p>
         </div>
 

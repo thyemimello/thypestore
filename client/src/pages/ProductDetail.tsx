@@ -62,7 +62,7 @@ export default function ProductDetail() {
           <h1 className="text-2xl font-semibold">Produto nao encontrado</h1>
           <Link href="/produtos">
             <Button variant="ghost" className="mt-4" data-testid="link-back-to-products">
-              Voltar para vinhos
+              Voltar ao cardápio
             </Button>
           </Link>
         </div>

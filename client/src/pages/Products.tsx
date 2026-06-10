@@ -95,8 +95,8 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
   const categoryTitle = promoOnly
     ? "Promoções"
     : selectedCategory
-      ? categories.find((c) => c.slug === selectedCategory)?.name || "Vinhos"
-      : "Todos os Vinhos";
+      ? categories.find((c) => c.slug === selectedCategory)?.name || "Cardápio"
+      : "Todo o Cardápio";
 
   return (
     <main className="min-h-screen py-8" data-testid="page-products">
@@ -106,7 +106,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
             {categoryTitle}
           </h1>
           <p className="mt-2 text-muted-foreground" data-testid="text-product-count">
-            {filteredProducts.length} vinho{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
+            {filteredProducts.length} {filteredProducts.length !== 1 ? "itens" : "item"} encontrado{filteredProducts.length !== 1 ? "s" : ""}
           </p>
         </div>
 
@@ -125,7 +125,7 @@ export default function Products({ forcePromo }: { forcePromo?: boolean }) {
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 lg:hidden">
                 <span className="text-sm text-muted-foreground">
-                  {filteredProducts.length} vinhos
+                  {filteredProducts.length} {filteredProducts.length !== 1 ? "itens" : "item"}
                 </span>
               </div>
 

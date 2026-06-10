@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Wine, MapPin, Phone, Mail } from "lucide-react";
+import { Coffee, MapPin, Phone, Mail, Clock } from "lucide-react";
 import { SiInstagram, SiWhatsapp } from "react-icons/si";
 
 export function Footer() {
@@ -10,12 +10,12 @@ export function Footer() {
           <div>
             <Link href="/">
               <span className="flex items-center gap-2 font-serif text-2xl font-semibold">
-                <Wine className="h-6 w-6 text-primary" />
-                Itamar Vinhos
+                <Coffee className="h-6 w-6 text-primary" />
+                Café Encanto
               </span>
             </Link>
             <p className="mt-4 text-sm text-muted-foreground">
-              Os melhores vinhos selecionados para voce. Qualidade, variedade e precos especiais para todos os paladares.
+              Cafés especiais, doces artesanais e salgados fresquinhos. Um lugar feito para você se sentir em casa.
             </p>
             <div className="mt-6 flex gap-4">
               <a
@@ -40,33 +40,40 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-semibold">Categorias</h3>
+            <h3 className="font-semibold">Cardápio</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
-                <Link href="/produtos?categoria=tintos">
+                <Link href="/produtos?categoria=cafes">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Vinhos Tintos
+                    Cafés Especiais
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?categoria=brancos">
+                <Link href="/produtos?categoria=doces">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Vinhos Brancos
+                    Doces & Sobremesas
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos?promocoes=true">
+                <Link href="/produtos?categoria=salgados">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Promoções
+                    Salgados & Lanches
                   </span>
                 </Link>
               </li>
               <li>
-                <Link href="/produtos">
+                <Link href="/produtos?categoria=bebidas">
                   <span className="text-muted-foreground transition-colors hover:text-foreground">
-                    Todos os Vinhos
+                    Bebidas Frias
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/promocoes">
+                  <span className="text-muted-foreground transition-colors hover:text-foreground">
+                    Ofertas do Dia
                   </span>
                 </Link>
               </li>
@@ -74,21 +81,21 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-semibold">Informacoes</h3>
+            <h3 className="font-semibold">Informações</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Sobre Nos
+                  Sobre Nós
                 </a>
               </li>
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Entrega
+                  Delivery
                 </a>
               </li>
               <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Politica de Troca
+                  Política de Trocas
                 </a>
               </li>
               <li>
@@ -105,7 +112,7 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">
-                  Itajai<br />
+                  Itajaí<br />
                   Santa Catarina
                 </span>
               </li>
@@ -115,7 +122,14 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <a href="mailto:contato@itamarvinhos.com" className="text-muted-foreground hover:text-foreground">contato@itamarvinhos.com</a>
+                <a href="mailto:contato@cafeencanto.com" className="text-muted-foreground hover:text-foreground">contato@cafeencanto.com</a>
+              </li>
+              <li className="flex items-start gap-3">
+                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <span className="text-muted-foreground">
+                  Seg–Sex: 7h às 19h<br />
+                  Sáb–Dom: 8h às 17h
+                </span>
               </li>
             </ul>
           </div>
@@ -123,8 +137,8 @@ export function Footer() {
 
         <div className="mt-12 border-t pt-8">
           <div className="flex flex-col items-center justify-between gap-4 text-center text-sm text-muted-foreground md:flex-row">
-            <p>2024 Itamar Vinhos. Todos os direitos reservados.</p>
-            <p className="text-xs">Beba com moderacao. Venda proibida para menores de 18 anos.</p>
+            <p>© 2025 Café Encanto. Todos os direitos reservados.</p>
+            <p className="text-xs">Feito com ☕ e muito carinho em Itajaí, SC</p>
           </div>
           <div className="mt-4 flex justify-center">
             <Link href="/admin">

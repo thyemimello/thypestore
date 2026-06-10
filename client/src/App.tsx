@@ -14,6 +14,8 @@ import Home from "@/pages/Home";
 import Products from "@/pages/Products";
 import ProductDetail from "@/pages/ProductDetail";
 import Admin from "@/pages/Admin";
+import OrderTracking from "@/pages/OrderTracking";
+import TableMenu from "@/pages/TableMenu";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -23,26 +25,35 @@ function Router() {
       <Route path="/produtos">{() => <Products />}</Route>
       <Route path="/promocoes">{() => <Products forcePromo />}</Route>
       <Route path="/produto/:id" component={ProductDetail} />
-      <Route path="/admin" component={Admin} />
+      <Route path="/pedido/:id" component={OrderTracking} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function AppLayout() {
+function AppContent() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <div className="flex-1">
-        <Switch>
-          <Route path="/admin" component={Admin} />
-          <Route>
+    <Switch>
+      <Route path="/admin">
+        <Admin />
+      </Route>
+      <Route path="/mesa/:numero">
+        {(params) => <TableMenu />}
+      </Route>
+      <Route path="/pedido/:id">
+        {(params) => <OrderTracking />}
+      </Route>
+      <Route>
+        <div className="flex min-h-screen flex-col">
+          <PromoBanner />
+          <Header />
+          <div className="flex-1">
             <Router />
-          </Route>
-        </Switch>
-      </div>
-      <Footer />
-    </div>
+          </div>
+          <Footer />
+        </div>
+      </Route>
+    </Switch>
   );
 }
 
@@ -60,26 +71,6 @@ function App() {
         </CartProvider>
       </ThemeProvider>
     </QueryClientProvider>
-  );
-}
-
-function AppContent() {
-  return (
-    <Switch>
-      <Route path="/admin">
-        <Admin />
-      </Route>
-      <Route>
-        <div className="flex min-h-screen flex-col">
-          <PromoBanner />
-          <Header />
-          <div className="flex-1">
-            <Router />
-          </div>
-          <Footer />
-        </div>
-      </Route>
-    </Switch>
   );
 }
 

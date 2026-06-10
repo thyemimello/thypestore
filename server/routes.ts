@@ -67,6 +67,43 @@ export async function registerRoutes(
     }
   });
 
+  // Public order routes
+  app.post("/api/orders", async (req, res) => {
+    try {
+      const { customerName, customerPhone, customerAddress, tableNumber, orderType, items, total, notes } = req.body;
+      if (!customerName || !customerPhone || !items || !total) {
+        return res.status(400).json({ error: "Dados obrigatórios ausentes" });
+      }
+      const order = await storage.createOrder({
+        customerName,
+        customerPhone,
+        customerAddress: customerAddress || null,
+        tableNumber: tableNumber || null,
+        orderType: orderType || "delivery",
+        items,
+        total,
+        status: "recebido",
+        notes: notes || null,
+      });
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create order" });
+    }
+  });
+
+  app.get("/api/orders/:id", async (req, res) => {
+    try {
+      const order = await storage.getOrderById(req.params.id);
+      if (!order) {
+        return res.status(404).json({ error: "Pedido não encontrado" });
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  // Admin routes
   app.get("/api/admin/whatsapp-contacts", requireAdmin, async (req, res) => {
     try {
       const contacts = await storage.getWhatsappContacts();
@@ -98,6 +135,33 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete contact" });
+    }
+  });
+
+  // Admin order routes
+  app.get("/api/admin/orders", requireAdmin, async (req, res) => {
+    try {
+      const orders = await storage.getOrders();
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch orders" });
+    }
+  });
+
+  app.patch("/api/admin/orders/:id/status", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const validStatuses = ["recebido", "preparando", "a_caminho", "pronto", "entregue", "cancelado"];
+      if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({ error: "Status inválido" });
+      }
+      const order = await storage.updateOrderStatus(req.params.id, status);
+      if (!order) {
+        return res.status(404).json({ error: "Pedido não encontrado" });
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update order status" });
     }
   });
 
