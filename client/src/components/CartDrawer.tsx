@@ -133,21 +133,21 @@ export function CartDrawer() {
       });
       const order = await res.json();
 
-      const phoneNumber = "5547988140013";
-      let message = `Olá! Novo pedido #${order.id.slice(0, 8).toUpperCase()}\n\n`;
-      message += `👤 ${form.customerName}\n`;
-      if (form.customerPhone) message += `📱 ${form.customerPhone}\n`;
-      if (checkoutType === "delivery") message += `📍 ${form.customerAddress}\n`;
-      if (checkoutType === "mesa") message += `🪑 Mesa ${tableNumber}\n`;
-      message += `\n`;
-      orderItems.forEach((item) => {
-        message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
-      });
-      message += `\nTotal: ${formatPrice(total)}`;
-      if (checkoutType === "delivery" && paymentMethod) message += `\n💳 Pagamento: ${paymentLabels[paymentMethod]}`;
-      if (form.notes) message += `\nObs: ${form.notes}`;
+      if (checkoutType === "mesa") {
+        const phoneNumber = "5547988140013";
+        let message = `Olá! Novo pedido #${order.id.slice(0, 8).toUpperCase()}\n\n`;
+        message += `👤 ${form.customerName}\n`;
+        if (form.customerPhone) message += `📱 ${form.customerPhone}\n`;
+        message += `🪑 Mesa ${tableNumber}\n`;
+        message += `\n`;
+        orderItems.forEach((item) => {
+          message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
+        });
+        message += `\nTotal: ${formatPrice(total)}`;
+        if (form.notes) message += `\nObs: ${form.notes}`;
 
-      window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
+        window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
+      }
 
       toast({
         title: "Pedido confirmado!",
@@ -429,8 +429,8 @@ export function CartDrawer() {
               </Button>
             ) : (
               <div className="space-y-2">
-                <Button className="w-full gap-2 bg-[#25D366] text-white hover:bg-[#22c35c]" size="lg" onClick={handleSubmitOrder} disabled={submitting} data-testid="button-confirm-order">
-                  <SiWhatsapp className="h-5 w-5" />
+                <Button className="w-full gap-2" size="lg" onClick={handleSubmitOrder} disabled={submitting} data-testid="button-confirm-order">
+                  <Check className="h-5 w-5" />
                   {submitting ? "Enviando..." : "Confirmar pedido"}
                 </Button>
                 <Button variant="ghost" className="w-full gap-2" onClick={() => setCheckoutStep("info")} data-testid="button-back-info">
