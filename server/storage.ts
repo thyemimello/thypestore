@@ -153,6 +153,10 @@ const cafeProducts: (InsertProduct & { id: string })[] = [
     description:"Queijos artesanais, frios especiais, frutas frescas, geleias e torradinhas. Perfeita para compartilhar.",
     price:48, originalPrice:null, category:"salgados", subcategory:"tabua", volume:"400g", region:null, grape:null, country:null,
     images:[IMG.tabua], inStock:true, isNew:true, isSale:false },
+  { id:"s08", name:"Misto Quente",
+    description:"Pão de forma tostado na chapa com presunto e queijo derretido. Quentinho e na medida certa. Monte do seu jeito: marque ou desmarque os ingredientes.",
+    price:14, originalPrice:null, category:"salgados", subcategory:"sanduiche", volume:"200g", region:null, grape:null, country:null,
+    images:[IMG.sanduiche], inStock:true, isNew:true, isSale:false },
 
   // ─────────────────── BEBIDAS FRIAS ─────────────────────────────────────────
   { id:"b01", name:"Suco de Laranja Natural",

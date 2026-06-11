@@ -17,7 +17,7 @@ function sanitizeExtras(input: unknown): { id: string; name: string; price: numb
       const name = typeof e?.name === "string" ? e.name.trim() : "";
       const price = Number(e?.price);
       const id = typeof e?.id === "string" && e.id ? e.id : randomUUID();
-      return { id, name, price: isNaN(price) || price < 0 ? 0 : price, defaultSelected: Boolean(e?.defaultSelected) };
+      return { id, name, price: isNaN(price) || price < 0 ? 0 : price, defaultSelected: e?.defaultSelected === true };
     })
     .filter((e) => e.name.length > 0)
     .slice(0, 30);
