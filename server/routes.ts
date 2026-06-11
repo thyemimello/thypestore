@@ -10,14 +10,14 @@ const uploadsDir = path.resolve(process.cwd(), "uploads");
 
 const adminSessions = new Map<string, string>();
 
-function sanitizeExtras(input: unknown): { id: string; name: string; price: number }[] {
+function sanitizeExtras(input: unknown): { id: string; name: string; price: number; defaultSelected: boolean }[] {
   if (!Array.isArray(input)) return [];
   return input
     .map((e) => {
       const name = typeof e?.name === "string" ? e.name.trim() : "";
       const price = Number(e?.price);
       const id = typeof e?.id === "string" && e.id ? e.id : randomUUID();
-      return { id, name, price: isNaN(price) || price < 0 ? 0 : price };
+      return { id, name, price: isNaN(price) || price < 0 ? 0 : price, defaultSelected: Boolean(e?.defaultSelected) };
     })
     .filter((e) => e.name.length > 0)
     .slice(0, 30);

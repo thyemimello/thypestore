@@ -31,12 +31,14 @@ export interface ProductExtra {
   id: string;
   name: string;
   price: number;
+  defaultSelected?: boolean;
 }
 
 export const productExtraSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
   price: z.number().min(0),
+  defaultSelected: z.boolean().optional(),
 });
 
 export type ProductWithExtras = Product & { extras?: ProductExtra[] };

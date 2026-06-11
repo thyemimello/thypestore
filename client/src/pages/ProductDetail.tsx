@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Minus, Plus, Truck, Wine, Shield, MapPin } from "lucide-react";
@@ -50,6 +50,10 @@ export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
   const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
 
+  useEffect(() => {
+    setSelectedExtraIds((product?.extras || []).filter((e) => e.defaultSelected).map((e) => e.id));
+  }, [product?.id]);
+
   const { addItem } = useCart();
   const { toast } = useToast();
 
@@ -93,7 +97,7 @@ export default function ProductDetail() {
       title: "Adicionado ao carrinho",
       description: `${product.name} foi adicionado ao seu carrinho.`,
     });
-    setSelectedExtraIds([]);
+    setSelectedExtraIds(extras.filter((e) => e.defaultSelected).map((e) => e.id));
   };
 
   const relatedProducts = allProducts

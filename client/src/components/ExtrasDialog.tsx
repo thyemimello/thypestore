@@ -52,7 +52,7 @@ export function ExtrasDialog({ product, open, onOpenChange, onConfirm }: ExtrasD
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (open) setSelectedIds([]);
+    if (open) setSelectedIds(extras.filter((e) => e.defaultSelected).map((e) => e.id));
   }, [open]);
 
   const toggle = (id: string) => {
@@ -74,7 +74,7 @@ export function ExtrasDialog({ product, open, onOpenChange, onConfirm }: ExtrasD
           <DialogTitle className="font-serif text-lg">{product.name}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">Escolha os adicionais que deseja:</p>
+          <p className="text-sm text-muted-foreground">Marque o que deseja. Itens já marcados vêm inclusos — desmarque para tirar.</p>
           <ExtrasPicker extras={extras} selectedIds={selectedIds} onToggle={toggle} />
           <Button className="w-full" size="lg" onClick={handleConfirm} data-testid="button-confirm-extras">
             Adicionar — {formatPrice(unitPrice)}

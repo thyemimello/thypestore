@@ -355,18 +355,21 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
       <div className="space-y-3">
         <div>
           <Label className="text-base">Adicionais / Complementos</Label>
-          <p className="text-xs text-muted-foreground">Opcionais que o cliente pode marcar no cardápio (ex: "com ovo" + R$2,00).</p>
+          <p className="text-xs text-muted-foreground">
+            Itens que aparecem no cardápio para o cliente marcar/desmarcar. Deixe o preço vazio (R$ 0,00) para itens que já vêm inclusos e não somam no valor.
+            Ative "Vem incluído" para o item já aparecer marcado — assim o cliente só desmarca o que quiser tirar.
+          </p>
         </div>
         {form.extras.map((ex, idx) => (
-          <div key={ex.id} className="flex items-center gap-2" data-testid={`row-extra-${idx}`}>
+          <div key={ex.id} className="flex flex-wrap items-center gap-2" data-testid={`row-extra-${idx}`}>
             <Input
               value={ex.name}
               onChange={(e) => updateField("extras", form.extras.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))}
-              placeholder="Nome do adicional (ex: com ovo)"
-              className="flex-1"
+              placeholder="Nome do item (ex: com ovo, alface, tomate)"
+              className="min-w-[180px] flex-1"
               data-testid={`input-extra-name-${idx}`}
             />
-            <div className="relative w-32">
+            <div className="relative w-28">
               <span className="absolute left-3 top-2.5 text-sm text-muted-foreground">R$</span>
               <Input
                 type="number"
@@ -379,6 +382,14 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
                 data-testid={`input-extra-price-${idx}`}
               />
             </div>
+            <label className="flex items-center gap-2 rounded-md border px-3 py-2" data-testid={`label-extra-default-${idx}`}>
+              <Switch
+                checked={!!ex.defaultSelected}
+                onCheckedChange={(v) => updateField("extras", form.extras.map((x, i) => i === idx ? { ...x, defaultSelected: v } : x))}
+                data-testid={`switch-extra-default-${idx}`}
+              />
+              <span className="text-xs text-muted-foreground">Vem incluído</span>
+            </label>
             <Button type="button" variant="ghost" size="icon" onClick={() => updateField("extras", form.extras.filter((_, i) => i !== idx))} data-testid={`button-remove-extra-${idx}`}>
               <X className="h-4 w-4" />
             </Button>
@@ -388,10 +399,10 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => updateField("extras", [...form.extras, { id: crypto.randomUUID(), name: "", price: 0 }])}
+          onClick={() => updateField("extras", [...form.extras, { id: crypto.randomUUID(), name: "", price: 0, defaultSelected: false }])}
           data-testid="button-add-extra"
         >
-          <Plus className="mr-1 h-3 w-3" /> Adicionar adicional
+          <Plus className="mr-1 h-3 w-3" /> Adicionar item
         </Button>
       </div>
 
