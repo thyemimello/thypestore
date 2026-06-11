@@ -40,14 +40,15 @@ export async function registerRoutes(
   }
   app.use("/uploads", express.static(uploadsDir));
 
-  app.post("/api/admin/upload", requireAdmin, express.json({ limit: "12mb" }), async (req, res) => {
+  app.post("/api/admin/upload", requireAdmin, express.json({ limit: "16mb" }), async (req, res) => {
     try {
       const { image } = req.body as { image?: string };
-      const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/) : null;
+      const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif|heic|heif|bmp);base64,(.+)$/i) : null;
       if (!match) {
         return res.status(400).json({ error: "Imagem inválida" });
       }
-      const ext = match[1] === "jpeg" ? "jpg" : match[1];
+      const sub = match[1].toLowerCase();
+      const ext = sub === "jpeg" ? "jpg" : sub;
       const buffer = Buffer.from(match[2], "base64");
       if (buffer.length > 10 * 1024 * 1024) {
         return res.status(400).json({ error: "Imagem muito grande (máx. 10MB)" });
@@ -71,9 +72,10 @@ export async function registerRoutes(
   }
 
   function saveBase64Image(image?: string): string | null {
-    const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/) : null;
+    const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif|heic|heif|bmp);base64,(.+)$/i) : null;
     if (!match) return null;
-    const ext = match[1] === "jpeg" ? "jpg" : match[1];
+    const sub = match[1].toLowerCase();
+    const ext = sub === "jpeg" ? "jpg" : sub;
     const buffer = Buffer.from(match[2], "base64");
     if (buffer.length > 10 * 1024 * 1024) return null;
     const fileName = `${randomUUID()}.${ext}`;
@@ -95,7 +97,7 @@ export async function registerRoutes(
     res.json({ valid: true, images: session.images });
   });
 
-  app.post("/api/upload-session/:id/image", express.json({ limit: "12mb" }), (req, res) => {
+  app.post("/api/upload-session/:id/image", express.json({ limit: "16mb" }), (req, res) => {
     try {
       pruneSessions();
       const session = uploadSessions.get(req.params.id);

@@ -20,6 +20,7 @@ const jsonParser = express.json({
 
 app.use((req, res, next) => {
   if (req.path === "/api/admin/upload") return next();
+  if (req.path.startsWith("/api/upload-session/") && req.path.endsWith("/image")) return next();
   jsonParser(req, res, next);
 });
 
