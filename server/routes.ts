@@ -96,7 +96,7 @@ export async function registerRoutes(
   app.get("/api/products/:id", async (req, res) => {
     try {
       const product = await storage.getProductById(req.params.id);
-      if (!product) {
+      if (!product || product.hidden) {
         return res.status(404).json({ error: "Product not found" });
       }
       res.json(product);
@@ -377,12 +377,38 @@ export async function registerRoutes(
     res.json({ valid: true });
   });
 
+  app.get("/api/admin/products", requireAdmin, async (req, res) => {
+    try {
+      const products = await storage.getProducts(true);
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
   app.post("/api/admin/products", requireAdmin, async (req, res) => {
     try {
       const product = await storage.createProduct(req.body);
       res.json(product);
     } catch (error) {
       res.status(500).json({ error: "Failed to create product" });
+    }
+  });
+
+  app.patch("/api/admin/products/:id/visibility", requireAdmin, async (req, res) => {
+    try {
+      const { hidden } = req.body;
+      if (typeof hidden !== "boolean") {
+        return res.status(400).json({ error: "hidden must be a boolean" });
+      }
+      const product = await storage.getProductById(req.params.id);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      await storage.setProductHidden(req.params.id, hidden);
+      res.json({ id: req.params.id, hidden });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update visibility" });
     }
   });
 

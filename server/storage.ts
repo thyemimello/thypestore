@@ -191,9 +191,11 @@ const cafeCategories = [
 export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  getProducts(): Promise<Product[]>;
+  getProducts(includeHidden?: boolean): Promise<Product[]>;
   getProductById(id: string): Promise<Product | undefined>;
-  getProductsByCategory(category: string): Promise<Product[]>;
+  getProductsByCategory(category: string, includeHidden?: boolean): Promise<Product[]>;
+  getHiddenProductIds(): Promise<string[]>;
+  setProductHidden(id: string, hidden: boolean): Promise<void>;
   getCategories(): Promise<Category[]>;
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
@@ -219,6 +221,7 @@ export interface IStorage {
 async function initializeData() {
   try {
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT false`);
+    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_contacts_phone_digits_uidx ON whatsapp_contacts ((regexp_replace(phone, '\\D', '', 'g')))`);
     await pool.query(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
     await pool.query(`INSERT INTO settings (key, value) VALUES ('popular_mode', 'manual') ON CONFLICT (key) DO NOTHING`);
@@ -366,15 +369,40 @@ class DatabaseStorage implements IStorage {
     const result = await db.insert(users).values({ ...insertUser, password: hashedPassword, id }).returning();
     return result[0];
   }
-  async getProducts(): Promise<Product[]> {
-    return db.select().from(products).orderBy(desc(products.updatedAt));
+  async getHiddenProductIds(): Promise<string[]> {
+    const raw = await this.getSetting("hidden_products");
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  async setProductHidden(id: string, hidden: boolean): Promise<void> {
+    const current = await this.getHiddenProductIds();
+    const set = new Set(current);
+    if (hidden) set.add(id);
+    else set.delete(id);
+    await this.setSetting("hidden_products", JSON.stringify(Array.from(set)));
+  }
+  async getProducts(includeHidden = false): Promise<Product[]> {
+    const rows = await db.select().from(products).orderBy(desc(products.updatedAt));
+    const hiddenSet = new Set(await this.getHiddenProductIds());
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id) }));
+    return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
   async getProductById(id: string): Promise<Product | undefined> {
     const result = await db.select().from(products).where(eq(products.id, id));
-    return result[0];
+    if (!result[0]) return undefined;
+    const hiddenSet = new Set(await this.getHiddenProductIds());
+    return { ...result[0], hidden: hiddenSet.has(result[0].id) };
   }
-  async getProductsByCategory(category: string): Promise<Product[]> {
-    return db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.updatedAt));
+  async getProductsByCategory(category: string, includeHidden = false): Promise<Product[]> {
+    const rows = await db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.updatedAt));
+    const hiddenSet = new Set(await this.getHiddenProductIds());
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id) }));
+    return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
   async getCategories(): Promise<Category[]> {
     return db.select().from(categories);

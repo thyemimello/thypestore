@@ -433,7 +433,8 @@ export default function Admin() {
   }, []);
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/admin/products"],
+    queryFn: async () => { const res = await apiRequest("GET", "/api/admin/products"); return res.json(); },
     enabled: !!token,
   });
 
@@ -526,22 +527,33 @@ export default function Admin() {
     openNextWhatsApp(phones, message, 0);
   };
 
+  const invalidateProducts = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+  };
+
   const createMutation = useMutation({
     mutationFn: async (data: ProductFormData) => { const res = await apiRequest("POST", "/api/admin/products", data); return res.json(); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/products"] }); setShowForm(false); toast({ title: "Produto criado com sucesso!" }); },
+    onSuccess: () => { invalidateProducts(); setShowForm(false); toast({ title: "Produto criado com sucesso!" }); },
     onError: () => toast({ title: "Erro ao criar produto", variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ProductFormData }) => { const res = await apiRequest("PATCH", `/api/admin/products/${id}`, data); return res.json(); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/products"] }); setEditingProduct(null); setShowForm(false); toast({ title: "Produto atualizado!" }); },
+    onSuccess: () => { invalidateProducts(); setEditingProduct(null); setShowForm(false); toast({ title: "Produto atualizado!" }); },
     onError: () => toast({ title: "Erro ao atualizar produto", variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { const res = await apiRequest("DELETE", `/api/admin/products/${id}`); return res.json(); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/products"] }); toast({ title: "Produto removido!" }); },
+    onSuccess: () => { invalidateProducts(); toast({ title: "Produto removido!" }); },
     onError: () => toast({ title: "Erro ao remover produto", variant: "destructive" }),
+  });
+
+  const visibilityMutation = useMutation({
+    mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => { const res = await apiRequest("PATCH", `/api/admin/products/${id}/visibility`, { hidden }); return res.json(); },
+    onSuccess: (_data, variables) => { invalidateProducts(); toast({ title: variables.hidden ? "Item ocultado do cardápio" : "Item visível no cardápio" }); },
+    onError: () => toast({ title: "Erro ao alterar visibilidade", variant: "destructive" }),
   });
 
   const { data: settings } = useQuery<{ popularMode: string }>({
@@ -879,7 +891,7 @@ export default function Admin() {
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((product) => (
-                    <Card key={product.id} data-testid={`admin-product-${product.id}`}>
+                    <Card key={product.id} data-testid={`admin-product-${product.id}`} className={product.hidden ? "opacity-60" : ""}>
                       <CardContent className="p-4">
                         <div className="flex gap-4">
                           <div className="h-20 w-16 flex-shrink-0 overflow-hidden rounded-md bg-muted">
@@ -893,6 +905,7 @@ export default function Admin() {
                               {product.isSale && <Badge variant="destructive" className="text-xs">Promo</Badge>}
                               {product.featured && <Badge className="bg-amber-500 text-white text-xs">Mais Pedido</Badge>}
                               {!product.inStock && <Badge variant="outline" className="text-xs text-muted-foreground">Indisponível</Badge>}
+                              {product.hidden && <Badge variant="outline" className="text-xs border-muted-foreground/40 text-muted-foreground" data-testid={`badge-hidden-${product.id}`}>Oculto</Badge>}
                             </div>
                             <div className="mt-1 flex items-center gap-2">
                               <span className="font-semibold text-sm">{formatPrice(product.price)}</span>
@@ -900,7 +913,10 @@ export default function Admin() {
                             </div>
                           </div>
                         </div>
-                        <div className="mt-3 flex justify-end gap-2">
+                        <div className="mt-3 flex flex-wrap justify-end gap-2">
+                          <Button variant="outline" size="sm" onClick={() => visibilityMutation.mutate({ id: product.id, hidden: !product.hidden })} disabled={visibilityMutation.isPending} className="gap-1" data-testid={`button-toggle-visibility-${product.id}`}>
+                            {product.hidden ? <><Eye className="h-3 w-3" /> Mostrar</> : <><EyeOff className="h-3 w-3" /> Ocultar</>}
+                          </Button>
                           <Button variant="outline" size="sm" onClick={() => { setEditingProduct(product); setShowForm(true); }} className="gap-1" data-testid={`button-edit-${product.id}`}>
                             <Pencil className="h-3 w-3" /> Editar
                           </Button>

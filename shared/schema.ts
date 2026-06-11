@@ -19,6 +19,7 @@ export const products = pgTable("products", {
   isNew: boolean("is_new").default(false),
   isSale: boolean("is_sale").default(false),
   featured: boolean("featured").default(false),
+  hidden: boolean("hidden").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

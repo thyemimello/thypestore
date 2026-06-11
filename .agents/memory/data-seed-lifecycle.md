@@ -22,3 +22,8 @@ that must survive restarts belong in the seed data, not just the DB.
 - `orders`/`tables` use raw `pool.query`; `products`/`categories`/`settings`-reads
   use Drizzle. New durable columns can be added safely at the top of
   `initializeData()` via `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` before reseed.
+- Concrete pattern: per-product flags that must survive reseed (e.g. "hidden"/
+  ocultar) are stored as a JSON array of stable product IDs under a `settings` key,
+  NOT a products column (a column would be wiped/reset on reseed). The flag is then
+  attached to each Product at read time in `getProducts`/`getProductById`. `featured`
+  uses a products column and is therefore NOT persistent — same trap.
