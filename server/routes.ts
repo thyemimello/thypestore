@@ -10,6 +10,19 @@ const uploadsDir = path.resolve(process.cwd(), "uploads");
 
 const adminSessions = new Map<string, string>();
 
+function sanitizeExtras(input: unknown): { id: string; name: string; price: number }[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .map((e) => {
+      const name = typeof e?.name === "string" ? e.name.trim() : "";
+      const price = Number(e?.price);
+      const id = typeof e?.id === "string" && e.id ? e.id : randomUUID();
+      return { id, name, price: isNaN(price) || price < 0 ? 0 : price };
+    })
+    .filter((e) => e.name.length > 0)
+    .slice(0, 30);
+}
+
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const token = req.headers.authorization?.replace("Bearer ", "");
   if (!token || !adminSessions.has(token)) {
@@ -439,8 +452,13 @@ export async function registerRoutes(
 
   app.post("/api/admin/products", requireAdmin, async (req, res) => {
     try {
-      const product = await storage.createProduct(req.body);
-      res.json(product);
+      const { extras, ...productData } = req.body;
+      const product = await storage.createProduct(productData);
+      if (extras !== undefined) {
+        await storage.setProductExtras(product.id, sanitizeExtras(extras));
+      }
+      const withExtras = await storage.getProductById(product.id);
+      res.json(withExtras || product);
     } catch (error) {
       res.status(500).json({ error: "Failed to create product" });
     }
@@ -487,7 +505,11 @@ export async function registerRoutes(
       if (!product) {
         return res.status(404).json({ error: "Product not found" });
       }
-      res.json(product);
+      if (req.body.extras !== undefined) {
+        await storage.setProductExtras(req.params.id, sanitizeExtras(req.body.extras));
+      }
+      const withExtras = await storage.getProductById(req.params.id);
+      res.json(withExtras || product);
     } catch (error: any) {
       console.error("Failed to update product:", error);
       res.status(500).json({ error: "Failed to update product", details: error?.message });
@@ -500,6 +522,7 @@ export async function registerRoutes(
       if (!deleted) {
         return res.status(404).json({ error: "Product not found" });
       }
+      await storage.setProductExtras(req.params.id, []);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete product" });

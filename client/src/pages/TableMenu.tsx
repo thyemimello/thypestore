@@ -8,7 +8,8 @@ import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
 import { useDragScroll } from "@/hooks/use-drag-scroll";
-import type { Product, Category, Table } from "@shared/schema";
+import { ExtrasDialog } from "@/components/ExtrasDialog";
+import type { Product, Category, Table, ProductExtra, ProductWithExtras } from "@shared/schema";
 import { useState, useEffect } from "react";
 
 function formatPrice(price: number) {
@@ -40,10 +41,12 @@ export default function TableMenu() {
     }
   }, [tableError, clearTableSession]);
 
-  const { data: products = [], isLoading } = useQuery<Product[]>({
+  const { data: products = [], isLoading } = useQuery<ProductWithExtras[]>({
     queryKey: ["/api/products"],
     enabled: !!table,
   });
+
+  const [extrasProduct, setExtrasProduct] = useState<ProductWithExtras | null>(null);
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
@@ -58,7 +61,11 @@ export default function TableMenu() {
     return items.find((i) => i.productId === productId)?.quantity || 0;
   };
 
-  const handleAdd = (product: Product) => {
+  const handleAdd = (product: ProductWithExtras) => {
+    if ((product.extras?.length || 0) > 0) {
+      setExtrasProduct(product);
+      return;
+    }
     addItem(product);
     toast({ title: `${product.name} adicionado!`, description: "Veja seu pedido no ícone acima." });
   };
@@ -171,7 +178,8 @@ export default function TableMenu() {
         ) : (
           <div className="space-y-3">
             {filteredProducts.map((product, index) => {
-              const qty = getQuantity(product.id);
+              const hasExtras = (product.extras?.length || 0) > 0;
+              const qty = hasExtras ? 0 : getQuantity(product.id);
               const isLastInCategory = index === filteredProducts.length - 1 ||
                 filteredProducts[index + 1]?.category !== product.category;
 
@@ -238,6 +246,18 @@ export default function TableMenu() {
           </div>
         )}
       </div>
+      {extrasProduct && (
+        <ExtrasDialog
+          product={extrasProduct}
+          open={!!extrasProduct}
+          onOpenChange={(open) => !open && setExtrasProduct(null)}
+          onConfirm={(extras) => {
+            addItem(extrasProduct, 1, extras);
+            toast({ title: `${extrasProduct.name} adicionado!`, description: "Veja seu pedido no ícone acima." });
+            setExtrasProduct(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -11,10 +11,10 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useCart } from "@/lib/cart";
+import { useCart, extrasTotal } from "@/lib/cart";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Product } from "@shared/schema";
+import type { Product, CartItem } from "@shared/schema";
 
 export function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, updateQuantity, clearCart, tableNumber } = useCart();
@@ -167,9 +167,15 @@ export function CartDrawer() {
     }).format(price);
   };
 
-  const total = items.reduce((acc, item) => {
+  const lineKey = (item: CartItem) => item.lineId || item.productId;
+
+  const unitPrice = (item: CartItem) => {
     const product = products.find((p) => p.id === item.productId);
-    return acc + (product?.price || 0) * item.quantity;
+    return (product?.price || 0) + extrasTotal(item.extras);
+  };
+
+  const total = items.reduce((acc, item) => {
+    return acc + unitPrice(item) * item.quantity;
   }, 0);
 
   const handleOpenCheckout = () => {
@@ -214,7 +220,10 @@ export function CartDrawer() {
     items.forEach((item) => {
       const product = products.find((p) => p.id === item.productId);
       if (product) {
-        message += `${item.quantity}x ${product.name} - ${formatPrice(product.price * item.quantity)}\n`;
+        message += `${item.quantity}x ${product.name} - ${formatPrice(unitPrice(item) * item.quantity)}\n`;
+        (item.extras || []).forEach((ex) => {
+          message += `   + ${ex.name}${ex.price > 0 ? ` (${formatPrice(ex.price)})` : ""}\n`;
+        });
       }
     });
     message += `\nTotal: ${formatPrice(total)}`;
@@ -238,7 +247,8 @@ export function CartDrawer() {
         productId: item.productId,
         name: product?.name || "",
         quantity: item.quantity,
-        price: product?.price || 0,
+        price: unitPrice(item),
+        extras: item.extras && item.extras.length ? item.extras : undefined,
       };
     });
 
@@ -266,6 +276,9 @@ export function CartDrawer() {
         message += `\n`;
         orderItems.forEach((item) => {
           message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
+          (item.extras || []).forEach((ex) => {
+            message += `   + ${ex.name}${ex.price > 0 ? ` (${formatPrice(ex.price)})` : ""}\n`;
+          });
         });
         message += `\nTotal: ${formatPrice(total)}`;
         if (form.notes) message += `\nObs: ${form.notes}`;
@@ -334,35 +347,46 @@ export function CartDrawer() {
             <>
               <ScrollArea className="flex-1 -mx-6 px-6">
                 <div className="space-y-4 py-4">
-                  {items.map((item, index) => {
+                  {items.map((item) => {
                     const product = products.find((p) => p.id === item.productId);
                     if (!product) return null;
+                    const key = lineKey(item);
                     return (
-                      <div key={`${item.productId}-${index}`} className="flex gap-4" data-testid={`cart-item-${item.productId}`}>
+                      <div key={key} className="flex gap-4" data-testid={`cart-item-${key}`}>
                         <div className="h-24 w-20 flex-shrink-0 overflow-hidden rounded-md bg-muted">
                           <img src={product.images[0]} alt={product.name} className="h-full w-full object-cover" />
                         </div>
                         <div className="flex flex-1 flex-col">
                           <div className="flex justify-between gap-1">
                             <div>
-                              <h4 className="font-medium line-clamp-1" data-testid={`text-cart-item-name-${item.productId}`}>{product.name}</h4>
-                              <p className="text-sm text-muted-foreground">{product.volume}</p>
+                              <h4 className="font-medium line-clamp-1" data-testid={`text-cart-item-name-${key}`}>{product.name}</h4>
+                              {item.extras && item.extras.length > 0 ? (
+                                <ul className="mt-0.5 space-y-0.5" data-testid={`list-cart-item-extras-${key}`}>
+                                  {item.extras.map((ex) => (
+                                    <li key={ex.id} className="text-xs text-muted-foreground">
+                                      + {ex.name}{ex.price > 0 ? ` (${formatPrice(ex.price)})` : ""}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-sm text-muted-foreground">{product.volume}</p>
+                              )}
                             </div>
-                            <Button variant="ghost" size="icon" onClick={() => removeItem(item.productId)} data-testid={`button-remove-${item.productId}`}>
+                            <Button variant="ghost" size="icon" onClick={() => removeItem(key)} data-testid={`button-remove-${key}`}>
                               <X className="h-4 w-4" />
                             </Button>
                           </div>
                           <div className="mt-auto flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <Button variant="outline" size="icon" onClick={() => updateQuantity(item.productId, item.quantity - 1)} data-testid={`button-decrease-${item.productId}`}>
+                              <Button variant="outline" size="icon" onClick={() => updateQuantity(key, item.quantity - 1)} data-testid={`button-decrease-${key}`}>
                                 <Minus className="h-3 w-3" />
                               </Button>
-                              <span className="w-8 text-center text-sm font-medium" data-testid={`text-quantity-${item.productId}`}>{item.quantity}</span>
-                              <Button variant="outline" size="icon" onClick={() => updateQuantity(item.productId, item.quantity + 1)} data-testid={`button-increase-${item.productId}`}>
+                              <span className="w-8 text-center text-sm font-medium" data-testid={`text-quantity-${key}`}>{item.quantity}</span>
+                              <Button variant="outline" size="icon" onClick={() => updateQuantity(key, item.quantity + 1)} data-testid={`button-increase-${key}`}>
                                 <Plus className="h-3 w-3" />
                               </Button>
                             </div>
-                            <span className="font-semibold" data-testid={`text-item-total-${item.productId}`}>{formatPrice(product.price * item.quantity)}</span>
+                            <span className="font-semibold" data-testid={`text-item-total-${key}`}>{formatPrice(unitPrice(item) * item.quantity)}</span>
                           </div>
                         </div>
                       </div>

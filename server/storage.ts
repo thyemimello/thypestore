@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Product, type InsertProduct, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, type Table, type InsertTable, products, categories, users, whatsappContacts, orders, tables } from "@shared/schema";
+import { type User, type InsertUser, type Product, type InsertProduct, type ProductExtra, type ProductWithExtras, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, type Table, type InsertTable, products, categories, users, whatsappContacts, orders, tables } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -191,11 +191,13 @@ const cafeCategories = [
 export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  getProducts(includeHidden?: boolean): Promise<Product[]>;
-  getProductById(id: string): Promise<Product | undefined>;
-  getProductsByCategory(category: string, includeHidden?: boolean): Promise<Product[]>;
+  getProducts(includeHidden?: boolean): Promise<ProductWithExtras[]>;
+  getProductById(id: string): Promise<ProductWithExtras | undefined>;
+  getProductsByCategory(category: string, includeHidden?: boolean): Promise<ProductWithExtras[]>;
   getHiddenProductIds(): Promise<string[]>;
   setProductHidden(id: string, hidden: boolean): Promise<void>;
+  getProductExtrasMap(): Promise<Record<string, ProductExtra[]>>;
+  setProductExtras(id: string, extras: ProductExtra[]): Promise<void>;
   getCategories(): Promise<Category[]>;
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
@@ -386,22 +388,41 @@ class DatabaseStorage implements IStorage {
     else set.delete(id);
     await this.setSetting("hidden_products", JSON.stringify(Array.from(set)));
   }
-  async getProducts(includeHidden = false): Promise<Product[]> {
+  async getProductExtrasMap(): Promise<Record<string, ProductExtra[]>> {
+    const raw = await this.getSetting("product_extras");
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  async setProductExtras(id: string, extras: ProductExtra[]): Promise<void> {
+    const map = await this.getProductExtrasMap();
+    if (extras && extras.length > 0) map[id] = extras;
+    else delete map[id];
+    await this.setSetting("product_extras", JSON.stringify(map));
+  }
+  async getProducts(includeHidden = false): Promise<ProductWithExtras[]> {
     const rows = await db.select().from(products).orderBy(desc(products.updatedAt));
     const hiddenSet = new Set(await this.getHiddenProductIds());
-    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id) }));
+    const extrasMap = await this.getProductExtrasMap();
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [] }));
     return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
-  async getProductById(id: string): Promise<Product | undefined> {
+  async getProductById(id: string): Promise<ProductWithExtras | undefined> {
     const result = await db.select().from(products).where(eq(products.id, id));
     if (!result[0]) return undefined;
     const hiddenSet = new Set(await this.getHiddenProductIds());
-    return { ...result[0], hidden: hiddenSet.has(result[0].id) };
+    const extrasMap = await this.getProductExtrasMap();
+    return { ...result[0], hidden: hiddenSet.has(result[0].id), extras: extrasMap[result[0].id] || [] };
   }
-  async getProductsByCategory(category: string, includeHidden = false): Promise<Product[]> {
+  async getProductsByCategory(category: string, includeHidden = false): Promise<ProductWithExtras[]> {
     const rows = await db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.updatedAt));
     const hiddenSet = new Set(await this.getHiddenProductIds());
-    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id) }));
+    const extrasMap = await this.getProductExtrasMap();
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [] }));
     return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
   async getCategories(): Promise<Category[]> {

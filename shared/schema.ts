@@ -27,6 +27,20 @@ export const insertProductSchema = createInsertSchema(products).omit({ id: true,
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
 
+export interface ProductExtra {
+  id: string;
+  name: string;
+  price: number;
+}
+
+export const productExtraSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  price: z.number().min(0),
+});
+
+export type ProductWithExtras = Product & { extras?: ProductExtra[] };
+
 export const categories = pgTable("categories", {
   id: varchar("id", { length: 50 }).primaryKey(),
   name: text("name").notNull(),
@@ -47,6 +61,8 @@ export type Setting = typeof settings.$inferSelect;
 export interface CartItem {
   productId: string;
   quantity: number;
+  lineId?: string;
+  extras?: ProductExtra[];
 }
 
 export interface CartState {
@@ -89,6 +105,7 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price: number;
+  extras?: ProductExtra[];
 }
 
 export const tables = pgTable("tables", {

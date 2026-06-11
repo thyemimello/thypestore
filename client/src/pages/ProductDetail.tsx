@@ -7,9 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
-import { useCart } from "@/lib/cart";
+import { ExtrasPicker } from "@/components/ExtrasDialog";
+import { useCart, extrasTotal } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
-import type { Product } from "@shared/schema";
+import type { Product, ProductExtra, ProductWithExtras } from "@shared/schema";
 
 function ProductDetailSkeleton() {
   return (
@@ -36,7 +37,7 @@ export default function ProductDetail() {
   const [, params] = useRoute("/produto/:id");
   const productId = params?.id || "";
 
-  const { data: product, isLoading } = useQuery<Product>({
+  const { data: product, isLoading } = useQuery<ProductWithExtras>({
     queryKey: ["/api/products", productId],
     enabled: !!productId,
   });
@@ -47,6 +48,7 @@ export default function ProductDetail() {
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
 
   const { addItem } = useCart();
   const { toast } = useToast();
@@ -77,12 +79,21 @@ export default function ProductDetail() {
     }).format(price);
   };
 
+  const extras = product.extras || [];
+  const selectedExtras = extras.filter((e) => selectedExtraIds.includes(e.id));
+  const unitPrice = product.price + extrasTotal(selectedExtras);
+
+  const toggleExtra = (id: string) => {
+    setSelectedExtraIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
   const handleAddToCart = () => {
-    addItem(product, quantity);
+    addItem(product, quantity, selectedExtras);
     toast({
       title: "Adicionado ao carrinho",
       description: `${product.name} foi adicionado ao seu carrinho.`,
     });
+    setSelectedExtraIds([]);
   };
 
   const relatedProducts = allProducts
@@ -200,6 +211,16 @@ export default function ProductDetail() {
               )}
             </div>
 
+            {extras.length > 0 && (
+              <>
+                <Separator />
+                <div>
+                  <h3 className="mb-3 font-medium">Adicionais</h3>
+                  <ExtrasPicker extras={extras} selectedIds={selectedExtraIds} onToggle={toggleExtra} />
+                </div>
+              </>
+            )}
+
             <Separator />
 
             <div>
@@ -275,7 +296,7 @@ export default function ProductDetail() {
         <div className="mx-auto flex max-w-7xl items-center gap-3">
           <div className="flex flex-col leading-tight">
             <span className="text-lg font-bold" data-testid="text-sticky-price">
-              {formatPrice(product.price * quantity)}
+              {formatPrice(unitPrice * quantity)}
             </span>
             <span className="text-xs text-muted-foreground">
               {quantity} {quantity > 1 ? "itens" : "item"}

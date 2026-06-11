@@ -1,3 +1,4 @@
 - [Data seed lifecycle](data-seed-lifecycle.md) — products/categories are wiped & reseeded on every startup; only seed-array or separate idempotent tables (e.g. settings) persist admin edits.
 - [Prod vs dev database](prod-vs-dev-database.md) — published deploy uses a SEPARATE db; prod is read-only to agent; change prod data only via `initializeData()` seed + republish.
 - [WhatsApp messaging](whatsapp-messaging.md) — wa.me click-to-chat only; always prepend `55`; images can't attach (host + link-preview); upload route has its own raised JSON body limit.
+- [Fast Refresh mixed exports](fast-refresh-mixed-exports.md) — adding a pure helper export to a provider/hook file (cart.tsx) breaks HMR with transient "must be used within Provider"; dev-only, clears on reload.

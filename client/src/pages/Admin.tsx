@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { TablesTab } from "@/components/TablesTab";
-import type { Product, WhatsappContact, Order, OrderItem } from "@shared/schema";
+import type { Product, WhatsappContact, Order, OrderItem, ProductExtra, ProductWithExtras } from "@shared/schema";
 
 interface ProductFormData {
   name: string;
@@ -35,6 +35,7 @@ interface ProductFormData {
   isNew: boolean;
   isSale: boolean;
   featured: boolean;
+  extras: ProductExtra[];
 }
 
 const emptyForm: ProductFormData = {
@@ -53,6 +54,7 @@ const emptyForm: ProductFormData = {
   isNew: false,
   isSale: false,
   featured: false,
+  extras: [],
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: any; next?: string; nextLabel?: string }> = {
@@ -148,7 +150,7 @@ function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
   );
 }
 
-function ProductForm({ product, onSave, onCancel, isPending }: { product?: Product; onSave: (data: ProductFormData) => void; onCancel: () => void; isPending: boolean }) {
+function ProductForm({ product, onSave, onCancel, isPending }: { product?: ProductWithExtras; onSave: (data: ProductFormData) => void; onCancel: () => void; isPending: boolean }) {
   const [form, setForm] = useState<ProductFormData>(
     product ? {
       name: product.name,
@@ -166,6 +168,7 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
       isNew: product.isNew ?? false,
       isSale: product.isSale ?? false,
       featured: product.featured ?? false,
+      extras: product.extras ?? [],
     } : emptyForm
   );
 
@@ -250,7 +253,13 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const data = { ...form, images: form.images.filter((img) => img.trim() !== "") };
+    const data = {
+      ...form,
+      images: form.images.filter((img) => img.trim() !== ""),
+      extras: form.extras
+        .map((ex) => ({ ...ex, name: ex.name.trim(), price: Number(ex.price) || 0 }))
+        .filter((ex) => ex.name !== ""),
+    };
     if (data.images.length === 0) data.images = ["https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80"];
     onSave(data);
   };
@@ -341,6 +350,51 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
           </div>
         </DialogContent>
       </Dialog>
+
+      <Separator />
+      <div className="space-y-3">
+        <div>
+          <Label className="text-base">Adicionais / Complementos</Label>
+          <p className="text-xs text-muted-foreground">Opcionais que o cliente pode marcar no cardápio (ex: "com ovo" + R$2,00).</p>
+        </div>
+        {form.extras.map((ex, idx) => (
+          <div key={ex.id} className="flex items-center gap-2" data-testid={`row-extra-${idx}`}>
+            <Input
+              value={ex.name}
+              onChange={(e) => updateField("extras", form.extras.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))}
+              placeholder="Nome do adicional (ex: com ovo)"
+              className="flex-1"
+              data-testid={`input-extra-name-${idx}`}
+            />
+            <div className="relative w-32">
+              <span className="absolute left-3 top-2.5 text-sm text-muted-foreground">R$</span>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={ex.price === 0 ? "" : ex.price}
+                onChange={(e) => updateField("extras", form.extras.map((x, i) => i === idx ? { ...x, price: parseFloat(e.target.value) || 0 } : x))}
+                placeholder="0,00"
+                className="pl-9"
+                data-testid={`input-extra-price-${idx}`}
+              />
+            </div>
+            <Button type="button" variant="ghost" size="icon" onClick={() => updateField("extras", form.extras.filter((_, i) => i !== idx))} data-testid={`button-remove-extra-${idx}`}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => updateField("extras", [...form.extras, { id: crypto.randomUUID(), name: "", price: 0 }])}
+          data-testid="button-add-extra"
+        >
+          <Plus className="mr-1 h-3 w-3" /> Adicionar adicional
+        </Button>
+      </div>
+
       <Separator />
       <div className="flex flex-wrap gap-6">
         <div className="flex items-center gap-2"><Switch checked={form.inStock} onCheckedChange={(v) => updateField("inStock", v)} data-testid="switch-in-stock" /><Label>Disponível</Label></div>

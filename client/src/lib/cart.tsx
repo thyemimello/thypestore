@@ -1,11 +1,22 @@
 import { createContext, useContext, useState, useCallback } from "react";
-import type { CartItem, Product } from "@shared/schema";
+import type { CartItem, Product, ProductExtra } from "@shared/schema";
+
+function makeLineId(productId: string, extras?: ProductExtra[]): string {
+  if (!extras || extras.length === 0) return productId;
+  const ids = extras.map((e) => e.id).sort().join(",");
+  return `${productId}__${ids}`;
+}
+
+export function extrasTotal(extras?: ProductExtra[]): number {
+  if (!extras || extras.length === 0) return 0;
+  return extras.reduce((acc, e) => acc + (e.price || 0), 0);
+}
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (product: Product, quantity?: number) => void;
-  removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addItem: (product: Product, quantity?: number, extras?: ProductExtra[]) => void;
+  removeItem: (lineId: string) => void;
+  updateQuantity: (lineId: string, quantity: number) => void;
   clearCart: () => void;
   getItemCount: () => number;
   getTotal: (products: Product[]) => number;
@@ -49,11 +60,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setTableNumber(null);
   }, []);
 
-  const addItem = useCallback((product: Product, quantity = 1) => {
+  const lineKey = (item: CartItem) => item.lineId || makeLineId(item.productId, item.extras);
+
+  const addItem = useCallback((product: Product, quantity = 1, extras?: ProductExtra[]) => {
+    const lineId = makeLineId(product.id, extras);
     setItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) => item.productId === product.id
-      );
+      const existingIndex = prev.findIndex((item) => lineKey(item) === lineId);
 
       let newItems: CartItem[];
       if (existingIndex >= 0) {
@@ -63,7 +75,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             : item
         );
       } else {
-        newItems = [...prev, { productId: product.id, quantity }];
+        newItems = [...prev, { productId: product.id, quantity, lineId, extras: extras && extras.length ? extras : undefined }];
       }
       saveToStorage(newItems);
       return newItems;
@@ -71,24 +83,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsOpen(true);
   }, []);
 
-  const removeItem = useCallback((productId: string) => {
+  const removeItem = useCallback((lineId: string) => {
     setItems((prev) => {
-      const newItems = prev.filter(
-        (item) => item.productId !== productId
-      );
+      const newItems = prev.filter((item) => lineKey(item) !== lineId);
       saveToStorage(newItems);
       return newItems;
     });
   }, []);
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
+  const updateQuantity = useCallback((lineId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(productId);
+      removeItem(lineId);
       return;
     }
     setItems((prev) => {
       const newItems = prev.map((item) =>
-        item.productId === productId
+        lineKey(item) === lineId
           ? { ...item, quantity }
           : item
       );
@@ -109,7 +119,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const getTotal = useCallback((products: Product[]) => {
     return items.reduce((acc, item) => {
       const product = products.find((p) => p.id === item.productId);
-      return acc + (product?.price || 0) * item.quantity;
+      const unit = (product?.price || 0) + extrasTotal(item.extras);
+      return acc + unit * item.quantity;
     }, 0);
   }, [items]);
 

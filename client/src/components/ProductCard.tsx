@@ -1,26 +1,38 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
-import type { Product } from "@shared/schema";
+import { ExtrasDialog } from "@/components/ExtrasDialog";
+import type { Product, ProductExtra } from "@shared/schema";
 
 interface ProductCardProps {
-  product: Product;
+  product: Product & { extras?: ProductExtra[] };
 }
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const { toast } = useToast();
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const hasExtras = (product.extras?.length || 0) > 0;
 
-  const handleQuickAdd = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addItem(product);
+  const addToCart = (extras?: ProductExtra[]) => {
+    addItem(product, 1, extras);
     toast({
       title: "Adicionado ao carrinho",
       description: `${product.name} foi adicionado.`,
     });
+  };
+
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hasExtras) {
+      setExtrasOpen(true);
+    } else {
+      addToCart();
+    }
   };
 
   const formatPrice = (price: number) => {
@@ -31,6 +43,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
+    <>
     <Link href={`/produto/${product.id}`}>
       <div
         className="group relative cursor-pointer"
@@ -100,5 +113,14 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
     </Link>
+    {hasExtras && (
+      <ExtrasDialog
+        product={product}
+        open={extrasOpen}
+        onOpenChange={setExtrasOpen}
+        onConfirm={(extras) => addToCart(extras)}
+      />
+    )}
+    </>
   );
 }
