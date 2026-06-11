@@ -17,6 +17,7 @@ import ProductDetail from "@/pages/ProductDetail";
 import Admin from "@/pages/Admin";
 import OrderTracking from "@/pages/OrderTracking";
 import TableMenu from "@/pages/TableMenu";
+import SendPhoto from "@/pages/SendPhoto";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -54,6 +55,9 @@ function AppContent() {
     <Switch>
       <Route path="/admin">
         <Admin />
+      </Route>
+      <Route path="/enviar-foto/:id">
+        {(params) => <SendPhoto />}
       </Route>
       <Route path="/mesa/:numero">
         {(params) => <TableMenu />}

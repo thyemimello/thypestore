@@ -14,6 +14,7 @@ Itamar Vinhos is a wine e-commerce store built with a modern full-stack architec
 
 ## Recent Changes
 
+- 2026-06-11: Added two image options in the admin product form (without changing the existing "URL da Imagem" field): (1) "Enviar do computador" uploads a file straight into the card via /api/admin/upload; (2) "Enviar pelo celular" shows a QR code that opens a public page /enviar-foto/:id where the phone takes/picks a photo; the desktop polls and adds received photos automatically. Upload sessions are in-memory (20 min TTL, single instance) and images are saved to /uploads.
 - 2026-06-11: Added "Ocultar/Mostrar" (hide/show) button per product in admin Cardápio. Hidden items are removed from the public menu but stay editable in admin (shown dimmed with "Oculto" badge). Hidden state persists across restarts (stored in the settings table by product ID, since products are reseeded on every startup).
 - 2026-02-11: Fixed product editing (prices, photos, descriptions) with explicit field mapping in PATCH route
 - 2026-02-11: Added updatedAt timestamp - recently edited products appear first everywhere

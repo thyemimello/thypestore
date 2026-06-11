@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import QRCode from "qrcode";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone } from "lucide-react";
@@ -170,6 +171,83 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
 
   const updateField = (field: keyof ProductFormData, value: any) => setForm((prev) => ({ ...prev, [field]: value }));
 
+  const { toast } = useToast();
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [qrImage, setQrImage] = useState<string | null>(null);
+  const [qrLink, setQrLink] = useState<string | null>(null);
+  const sessionRef = useRef<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const importedRef = useRef<Set<string>>(new Set());
+
+  const appendImage = (url: string) => setForm((prev) => {
+    const imgs = prev.images.filter((i) => i.trim() !== "");
+    if (imgs.includes(url)) return prev;
+    return { ...prev, images: [...imgs, url] };
+  });
+
+  const handleFileUpload = (file: File) => {
+    if (!file.type.startsWith("image/")) { toast({ title: "Selecione um arquivo de imagem", variant: "destructive" }); return; }
+    if (file.size > 10 * 1024 * 1024) { toast({ title: "Imagem muito grande (máx. 10MB)", variant: "destructive" }); return; }
+    setUploadingFile(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await apiRequest("POST", "/api/admin/upload", { image: reader.result });
+        const data = await res.json();
+        appendImage(data.url);
+        toast({ title: "Imagem enviada!" });
+      } catch {
+        toast({ title: "Erro ao enviar imagem", variant: "destructive" });
+      } finally {
+        setUploadingFile(false);
+      }
+    };
+    reader.onerror = () => { setUploadingFile(false); toast({ title: "Erro ao ler imagem", variant: "destructive" }); };
+    reader.readAsDataURL(file);
+  };
+
+  const stopMobileUpload = () => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    sessionRef.current = null;
+    setQrImage(null);
+    setQrLink(null);
+  };
+
+  const startMobileUpload = async () => {
+    try {
+      const res = await apiRequest("POST", "/api/admin/upload-session");
+      const { sessionId } = await res.json();
+      sessionRef.current = sessionId;
+      importedRef.current = new Set();
+      const link = `${window.location.origin}/enviar-foto/${sessionId}`;
+      setQrLink(link);
+      const dataUrl = await QRCode.toDataURL(link, { width: 240, margin: 1 });
+      setQrImage(dataUrl);
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(async () => {
+        const id = sessionRef.current;
+        if (!id) return;
+        try {
+          const r = await fetch(`/api/upload-session/${id}`);
+          const d = await r.json();
+          if (Array.isArray(d.images)) {
+            for (const u of d.images) {
+              if (!importedRef.current.has(u)) {
+                importedRef.current.add(u);
+                appendImage(u);
+                toast({ title: "Foto recebida do celular!" });
+              }
+            }
+          }
+        } catch {}
+      }, 3000);
+    } catch {
+      toast({ title: "Erro ao gerar QR Code", variant: "destructive" });
+    }
+  };
+
+  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const data = { ...form, images: form.images.filter((img) => img.trim() !== "") };
@@ -231,8 +309,38 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
           <Button type="button" variant="outline" size="sm" onClick={() => updateField("images", [...form.images, ""])} data-testid="button-add-image">
             <Plus className="mr-1 h-3 w-3" /> Adicionar Imagem
           </Button>
+
+          <div className="mt-3 rounded-md border bg-muted/30 p-3">
+            <p className="mb-2 text-sm font-medium">Enviar foto direto para o card</p>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm hover:bg-muted/50" data-testid="label-upload-product-image">
+                {uploadingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                <span>{uploadingFile ? "Enviando..." : "Enviar do computador"}</span>
+                <input type="file" accept="image/*" className="hidden" disabled={uploadingFile} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f); e.target.value = ""; }} data-testid="input-upload-product-image" />
+              </label>
+              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={startMobileUpload} data-testid="button-mobile-upload">
+                <QrCode className="h-4 w-4" /> Enviar pelo celular
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">As fotos enviadas entram automaticamente na lista acima.</p>
+          </div>
         </div>
       </div>
+
+      <Dialog open={!!qrImage} onOpenChange={(o) => { if (!o) stopMobileUpload(); }}>
+        <DialogContent className="sm:max-w-sm" data-testid="dialog-mobile-upload">
+          <DialogHeader>
+            <DialogTitle>Enviar foto pelo celular</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-sm text-muted-foreground">Aponte a câmera do celular para o QR Code abaixo. Vai abrir uma página para escolher ou tirar a foto.</p>
+            {qrImage && <img src={qrImage} alt="QR Code" className="h-56 w-56 rounded-md border bg-white p-2" data-testid="img-qr-code" />}
+            <p className="text-xs text-muted-foreground">Deixe esta janela aberta. As fotos aparecem aqui automaticamente.</p>
+            {qrLink && <a href={qrLink} target="_blank" rel="noreferrer" className="break-all text-xs text-primary underline" data-testid="link-mobile-upload">{qrLink}</a>}
+            <Button type="button" variant="outline" size="sm" onClick={stopMobileUpload} data-testid="button-close-qr">Concluir</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Separator />
       <div className="flex flex-wrap gap-6">
         <div className="flex items-center gap-2"><Switch checked={form.inStock} onCheckedChange={(v) => updateField("inStock", v)} data-testid="switch-in-stock" /><Label>Disponível</Label></div>

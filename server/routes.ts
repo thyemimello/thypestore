@@ -47,6 +47,57 @@ export async function registerRoutes(
     }
   });
 
+  const SESSION_TTL_MS = 20 * 60 * 1000;
+  const uploadSessions = new Map<string, { images: string[]; createdAt: number }>();
+
+  function pruneSessions() {
+    const now = Date.now();
+    Array.from(uploadSessions.entries()).forEach(([id, s]) => {
+      if (now - s.createdAt > SESSION_TTL_MS) uploadSessions.delete(id);
+    });
+  }
+
+  function saveBase64Image(image?: string): string | null {
+    const match = typeof image === "string" ? image.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/) : null;
+    if (!match) return null;
+    const ext = match[1] === "jpeg" ? "jpg" : match[1];
+    const buffer = Buffer.from(match[2], "base64");
+    if (buffer.length > 10 * 1024 * 1024) return null;
+    const fileName = `${randomUUID()}.${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, fileName), buffer);
+    return `/uploads/${fileName}`;
+  }
+
+  app.post("/api/admin/upload-session", requireAdmin, (req, res) => {
+    pruneSessions();
+    const sessionId = randomUUID();
+    uploadSessions.set(sessionId, { images: [], createdAt: Date.now() });
+    res.json({ sessionId });
+  });
+
+  app.get("/api/upload-session/:id", (req, res) => {
+    pruneSessions();
+    const session = uploadSessions.get(req.params.id);
+    if (!session) return res.json({ valid: false, images: [] });
+    res.json({ valid: true, images: session.images });
+  });
+
+  app.post("/api/upload-session/:id/image", express.json({ limit: "12mb" }), (req, res) => {
+    try {
+      pruneSessions();
+      const session = uploadSessions.get(req.params.id);
+      if (!session) return res.status(404).json({ error: "Sessão expirada ou inválida" });
+      if (session.images.length >= 10) return res.status(400).json({ error: "Limite de fotos atingido" });
+      const { image } = req.body as { image?: string };
+      const url = saveBase64Image(image);
+      if (!url) return res.status(400).json({ error: "Imagem inválida ou muito grande (máx. 10MB)" });
+      session.images.push(url);
+      res.json({ url });
+    } catch (error) {
+      res.status(500).json({ error: "Falha ao enviar imagem" });
+    }
+  });
+
   app.get("/api/products", async (req, res) => {
     try {
       const { category } = req.query;
