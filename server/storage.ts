@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Product, type InsertProduct, type ProductExtra, type ProductWithExtras, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, type Table, type InsertTable, products, categories, users, whatsappContacts, orders, tables } from "@shared/schema";
+import { type User, type InsertUser, type Product, type InsertProduct, type ProductExtra, type ProductStock, type ProductWithExtras, type Category, type WhatsappContact, type InsertWhatsappContact, type Order, type InsertOrder, type Table, type InsertTable, products, categories, users, whatsappContacts, orders, tables } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -202,6 +202,12 @@ export interface IStorage {
   setProductHidden(id: string, hidden: boolean): Promise<void>;
   getProductExtrasMap(): Promise<Record<string, ProductExtra[]>>;
   setProductExtras(id: string, extras: ProductExtra[]): Promise<void>;
+  getProductStockMap(): Promise<Record<string, ProductStock>>;
+  setProductStock(id: string, stock: ProductStock | null): Promise<void>;
+  decrementStock(id: string, by: number): Promise<{ before: number; after: number; lowStockThreshold: number; crossedLow: boolean } | null>;
+  getPushSubscriptions(): Promise<any[]>;
+  addPushSubscription(sub: any): Promise<void>;
+  removePushSubscription(endpoint: string): Promise<void>;
   getCategories(): Promise<Category[]>;
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
@@ -408,11 +414,71 @@ class DatabaseStorage implements IStorage {
     else delete map[id];
     await this.setSetting("product_extras", JSON.stringify(map));
   }
+  async getProductStockMap(): Promise<Record<string, ProductStock>> {
+    const raw = await this.getSetting("product_stock");
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  async setProductStock(id: string, stock: ProductStock | null): Promise<void> {
+    const map = await this.getProductStockMap();
+    if (stock) {
+      map[id] = {
+        quantity: Math.max(0, Math.round(Number(stock.quantity) || 0)),
+        lowStockThreshold: Math.max(0, Math.round(Number(stock.lowStockThreshold) || 0)),
+      };
+    } else {
+      delete map[id];
+    }
+    await this.setSetting("product_stock", JSON.stringify(map));
+  }
+  async decrementStock(id: string, by: number): Promise<{ before: number; after: number; lowStockThreshold: number; crossedLow: boolean } | null> {
+    const map = await this.getProductStockMap();
+    const current = map[id];
+    if (!current) return null;
+    const amount = Math.max(0, Math.round(Number(by) || 0));
+    const before = current.quantity;
+    const after = Math.max(0, before - amount);
+    map[id] = { quantity: after, lowStockThreshold: current.lowStockThreshold };
+    await this.setSetting("product_stock", JSON.stringify(map));
+    const threshold = current.lowStockThreshold;
+    const crossedLow =
+      (after <= threshold && before > threshold) || (after <= 0 && before > 0);
+    return { before, after, lowStockThreshold: threshold, crossedLow };
+  }
+  async getPushSubscriptions(): Promise<any[]> {
+    const raw = await this.getSetting("push_subscriptions");
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  async addPushSubscription(sub: any): Promise<void> {
+    if (!sub || !sub.endpoint) return;
+    const subs = await this.getPushSubscriptions();
+    if (subs.some((s) => s.endpoint === sub.endpoint)) return;
+    subs.push(sub);
+    await this.setSetting("push_subscriptions", JSON.stringify(subs));
+  }
+  async removePushSubscription(endpoint: string): Promise<void> {
+    if (!endpoint) return;
+    const subs = await this.getPushSubscriptions();
+    const next = subs.filter((s) => s.endpoint !== endpoint);
+    await this.setSetting("push_subscriptions", JSON.stringify(next));
+  }
   async getProducts(includeHidden = false): Promise<ProductWithExtras[]> {
     const rows = await db.select().from(products).orderBy(desc(products.updatedAt));
     const hiddenSet = new Set(await this.getHiddenProductIds());
     const extrasMap = await this.getProductExtrasMap();
-    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [] }));
+    const stockMap = await this.getProductStockMap();
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [], quantity: stockMap[p.id]?.quantity ?? null, lowStockThreshold: stockMap[p.id]?.lowStockThreshold ?? null }));
     return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
   async getProductById(id: string): Promise<ProductWithExtras | undefined> {
@@ -420,13 +486,15 @@ class DatabaseStorage implements IStorage {
     if (!result[0]) return undefined;
     const hiddenSet = new Set(await this.getHiddenProductIds());
     const extrasMap = await this.getProductExtrasMap();
-    return { ...result[0], hidden: hiddenSet.has(result[0].id), extras: extrasMap[result[0].id] || [] };
+    const stockMap = await this.getProductStockMap();
+    return { ...result[0], hidden: hiddenSet.has(result[0].id), extras: extrasMap[result[0].id] || [], quantity: stockMap[result[0].id]?.quantity ?? null, lowStockThreshold: stockMap[result[0].id]?.lowStockThreshold ?? null };
   }
   async getProductsByCategory(category: string, includeHidden = false): Promise<ProductWithExtras[]> {
     const rows = await db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.updatedAt));
     const hiddenSet = new Set(await this.getHiddenProductIds());
     const extrasMap = await this.getProductExtrasMap();
-    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [] }));
+    const stockMap = await this.getProductStockMap();
+    const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [], quantity: stockMap[p.id]?.quantity ?? null, lowStockThreshold: stockMap[p.id]?.lowStockThreshold ?? null }));
     return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
   async getCategories(): Promise<Category[]> {

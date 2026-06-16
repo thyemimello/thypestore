@@ -41,7 +41,16 @@ export const productExtraSchema = z.object({
   defaultSelected: z.boolean().optional(),
 });
 
-export type ProductWithExtras = Product & { extras?: ProductExtra[] };
+export interface ProductStock {
+  quantity: number;
+  lowStockThreshold: number;
+}
+
+export type ProductWithExtras = Product & {
+  extras?: ProductExtra[];
+  quantity?: number | null;
+  lowStockThreshold?: number | null;
+};
 
 export const categories = pgTable("categories", {
   id: varchar("id", { length: 50 }).primaryKey(),

@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
+import { initPush, getPublicKey, sendPushToAll } from "./push";
 
 const uploadsDir = path.resolve(process.cwd(), "uploads");
 
@@ -21,6 +22,19 @@ function sanitizeExtras(input: unknown): { id: string; name: string; price: numb
     })
     .filter((e) => e.name.length > 0)
     .slice(0, 30);
+}
+
+async function applyStockFromBody(id: string, body: any): Promise<void> {
+  if (body?.trackStock === false) {
+    await storage.setProductStock(id, null);
+    return;
+  }
+  if (body?.trackStock === true) {
+    await storage.setProductStock(id, {
+      quantity: Number(body?.quantity) || 0,
+      lowStockThreshold: Number(body?.lowStockThreshold) || 0,
+    });
+  }
 }
 
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -243,6 +257,36 @@ export async function registerRoutes(
           console.error("Falha ao salvar contato do pedido:", e);
         }
       }
+      try {
+        const lowItems: { name: string; after: number }[] = [];
+        if (Array.isArray(items)) {
+          for (const it of items) {
+            const pid = it?.productId || it?.id;
+            const qty = Number(it?.quantity) || 0;
+            if (!pid || qty <= 0) continue;
+            const result = await storage.decrementStock(String(pid), qty);
+            if (result && result.crossedLow) {
+              lowItems.push({ name: it?.name || "Produto", after: result.after });
+            }
+          }
+        }
+        if (lowItems.length > 0) {
+          let title: string;
+          let body: string;
+          if (lowItems.length === 1) {
+            const i = lowItems[0];
+            title = i.after <= 0 ? "Produto esgotado" : "Estoque acabando";
+            body = i.after <= 0 ? `${i.name} esgotou no estoque.` : `${i.name} está acabando (restam ${i.after}).`;
+          } else {
+            const esgotados = lowItems.filter((i) => i.after <= 0).length;
+            title = "Estoque acabando";
+            body = `${lowItems.length} produtos com estoque baixo${esgotados > 0 ? ` (${esgotados} esgotado${esgotados > 1 ? "s" : ""})` : ""}.`;
+          }
+          await sendPushToAll({ title, body, url: "/admin", tag: "low-stock" });
+        }
+      } catch (e) {
+        console.error("Falha ao atualizar estoque do pedido:", e);
+      }
       res.json(order);
     } catch (error) {
       res.status(500).json({ error: "Failed to create order" });
@@ -454,11 +498,12 @@ export async function registerRoutes(
 
   app.post("/api/admin/products", requireAdmin, async (req, res) => {
     try {
-      const { extras, ...productData } = req.body;
+      const { extras, trackStock, quantity, lowStockThreshold, ...productData } = req.body;
       const product = await storage.createProduct(productData);
       if (extras !== undefined) {
         await storage.setProductExtras(product.id, sanitizeExtras(extras));
       }
+      await applyStockFromBody(product.id, req.body);
       const withExtras = await storage.getProductById(product.id);
       res.json(withExtras || product);
     } catch (error) {
@@ -510,6 +555,7 @@ export async function registerRoutes(
       if (req.body.extras !== undefined) {
         await storage.setProductExtras(req.params.id, sanitizeExtras(req.body.extras));
       }
+      await applyStockFromBody(req.params.id, req.body);
       const withExtras = await storage.getProductById(req.params.id);
       res.json(withExtras || product);
     } catch (error: any) {
@@ -525,11 +571,74 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Product not found" });
       }
       await storage.setProductExtras(req.params.id, []);
+      await storage.setProductStock(req.params.id, null);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete product" });
     }
   });
+
+  app.patch("/api/admin/products/:id/stock", requireAdmin, async (req, res) => {
+    try {
+      const product = await storage.getProductById(req.params.id);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      const { quantity, adjust, lowStockThreshold, trackStock } = req.body;
+      const map = await storage.getProductStockMap();
+      const current = map[req.params.id];
+
+      if (trackStock === false) {
+        await storage.setProductStock(req.params.id, null);
+        const updated = await storage.getProductById(req.params.id);
+        return res.json(updated);
+      }
+
+      let newQuantity = current ? current.quantity : 0;
+      let newThreshold = current ? current.lowStockThreshold : 0;
+      if (quantity !== undefined) newQuantity = Math.max(0, Number(quantity) || 0);
+      if (adjust !== undefined) newQuantity = Math.max(0, newQuantity + (Number(adjust) || 0));
+      if (lowStockThreshold !== undefined) newThreshold = Math.max(0, Number(lowStockThreshold) || 0);
+
+      await storage.setProductStock(req.params.id, { quantity: newQuantity, lowStockThreshold: newThreshold });
+      const updated = await storage.getProductById(req.params.id);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update stock" });
+    }
+  });
+
+  app.get("/api/push/vapid-public-key", (req, res) => {
+    res.json({ publicKey: getPublicKey() });
+  });
+
+  app.post("/api/push/subscribe", requireAdmin, async (req, res) => {
+    try {
+      const sub = req.body?.subscription || req.body;
+      if (!sub?.endpoint) {
+        return res.status(400).json({ error: "Invalid subscription" });
+      }
+      await storage.addPushSubscription(sub);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to subscribe" });
+    }
+  });
+
+  app.post("/api/push/unsubscribe", requireAdmin, async (req, res) => {
+    try {
+      const endpoint = req.body?.endpoint || req.body?.subscription?.endpoint;
+      if (!endpoint) {
+        return res.status(400).json({ error: "Missing endpoint" });
+      }
+      await storage.removePushSubscription(endpoint);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to unsubscribe" });
+    }
+  });
+
+  await initPush();
 
   return httpServer;
 }

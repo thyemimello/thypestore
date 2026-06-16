@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone, Boxes, Minus, AlertTriangle, Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +36,9 @@ interface ProductFormData {
   isSale: boolean;
   featured: boolean;
   extras: ProductExtra[];
+  trackStock: boolean;
+  quantity: number;
+  lowStockThreshold: number;
 }
 
 const emptyForm: ProductFormData = {
@@ -55,6 +58,9 @@ const emptyForm: ProductFormData = {
   isSale: false,
   featured: false,
   extras: [],
+  trackStock: false,
+  quantity: 0,
+  lowStockThreshold: 5,
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: any; next?: string; nextLabel?: string }> = {
@@ -169,6 +175,9 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
       isSale: product.isSale ?? false,
       featured: product.featured ?? false,
       extras: product.extras ?? [],
+      trackStock: product.quantity !== null && product.quantity !== undefined,
+      quantity: product.quantity ?? 0,
+      lowStockThreshold: product.lowStockThreshold ?? 5,
     } : emptyForm
   );
 
@@ -407,6 +416,29 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
       </div>
 
       <Separator />
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Switch checked={form.trackStock} onCheckedChange={(v) => updateField("trackStock", v)} data-testid="switch-track-stock" />
+          <div>
+            <Label className="text-base">Controlar estoque</Label>
+            <p className="text-xs text-muted-foreground">A quantidade diminui sozinha a cada pedido e você é avisado quando estiver acabando.</p>
+          </div>
+        </div>
+        {form.trackStock && (
+          <div className="grid gap-4 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Quantidade em estoque</Label>
+              <Input type="number" min="0" step="1" value={form.quantity} onChange={(e) => updateField("quantity", parseInt(e.target.value) || 0)} data-testid="input-product-quantity" />
+            </div>
+            <div className="space-y-2">
+              <Label>Avisar quando faltar (mínimo)</Label>
+              <Input type="number" min="0" step="1" value={form.lowStockThreshold} onChange={(e) => updateField("lowStockThreshold", parseInt(e.target.value) || 0)} data-testid="input-product-low-stock" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Separator />
       <div className="flex flex-wrap gap-6">
         <div className="flex items-center gap-2"><Switch checked={form.inStock} onCheckedChange={(v) => updateField("inStock", v)} data-testid="switch-in-stock" /><Label>Disponível</Label></div>
         <div className="flex items-center gap-2"><Switch checked={form.isNew} onCheckedChange={(v) => updateField("isNew", v)} data-testid="switch-is-new" /><Label>Novidade</Label></div>
@@ -579,11 +611,223 @@ function OrdersTab({ token }: { token: string }) {
   );
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+function StockTab({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [search, setSearch] = useState("");
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  const { data: products = [], isLoading } = useQuery<ProductWithExtras[]>({
+    queryKey: ["/api/admin/products"],
+    queryFn: async () => { const res = await apiRequest("GET", "/api/admin/products"); return res.json(); },
+    enabled: !!token,
+  });
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setPushEnabled(!!sub))
+      .catch(() => {});
+  }, []);
+
+  const stockMutation = useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: any }) => {
+      const res = await apiRequest("PATCH", `/api/admin/products/${id}/stock`, body);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+    },
+    onError: () => toast({ title: "Erro ao atualizar estoque", variant: "destructive" }),
+  });
+
+  const enablePush = async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      toast({ title: "Seu navegador não suporta notificações", variant: "destructive" });
+      return;
+    }
+    setPushBusy(true);
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        toast({ title: "Permissão de notificação negada", variant: "destructive" });
+        return;
+      }
+      const keyRes = await fetch("/api/push/vapid-public-key");
+      const { publicKey } = await keyRes.json();
+      if (!publicKey) {
+        toast({ title: "Notificações indisponíveis no momento", variant: "destructive" });
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      });
+      await apiRequest("POST", "/api/push/subscribe", { subscription: sub });
+      setPushEnabled(true);
+      toast({ title: "Notificações ativadas!", description: "Você será avisado mesmo com o app fechado." });
+    } catch {
+      toast({ title: "Erro ao ativar notificações", variant: "destructive" });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePush = async () => {
+    setPushBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await apiRequest("POST", "/api/push/unsubscribe", { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      }
+      setPushEnabled(false);
+      toast({ title: "Notificações desativadas" });
+    } catch {
+      toast({ title: "Erro ao desativar notificações", variant: "destructive" });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const isTracked = (p: ProductWithExtras) => p.quantity !== null && p.quantity !== undefined;
+  const isLow = (p: ProductWithExtras) => isTracked(p) && (p.quantity as number) <= (p.lowStockThreshold ?? 0);
+  const tracked = products.filter(isTracked);
+  const lowCount = tracked.filter(isLow).length;
+
+  const visible = products
+    .filter((p) => (onlyLow ? isLow(p) : true))
+    .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => {
+      const at = isTracked(a) ? 0 : 1;
+      const bt = isTracked(b) ? 0 : 1;
+      if (at !== bt) return at - bt;
+      const al = isLow(a) ? 0 : 1;
+      const bl = isLow(b) ? 0 : 1;
+      if (al !== bl) return al - bl;
+      return a.name.localeCompare(b.name);
+    });
+
+  return (
+    <div data-testid="stock-tab">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold">Estoque</h2>
+          <p className="text-sm text-muted-foreground">Controle a quantidade de cada produto. A baixa é automática a cada pedido.</p>
+        </div>
+        <Button
+          variant={pushEnabled ? "outline" : "default"}
+          size="sm"
+          className="gap-2"
+          disabled={pushBusy}
+          onClick={pushEnabled ? disablePush : enablePush}
+          data-testid="button-toggle-push"
+        >
+          {pushBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : pushEnabled ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+          {pushEnabled ? "Notificações ativas" : "Ativar notificações"}
+        </Button>
+      </div>
+
+      {lowCount > 0 && (
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive" data-testid="banner-low-stock">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{lowCount === 1 ? "1 produto está acabando ou esgotado." : `${lowCount} produtos estão acabando ou esgotados.`}</span>
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar produto..." className="pl-9" data-testid="input-stock-search" />
+        </div>
+        <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+          <Switch checked={onlyLow} onCheckedChange={setOnlyLow} data-testid="switch-only-low" />
+          Só acabando
+        </label>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
+      ) : visible.length === 0 ? (
+        <p className="py-12 text-center text-muted-foreground" data-testid="text-no-stock">Nenhum produto encontrado.</p>
+      ) : (
+        <div className="space-y-2">
+          {visible.map((p) => {
+            const tracked = isTracked(p);
+            const low = isLow(p);
+            const out = tracked && (p.quantity as number) <= 0;
+            return (
+              <Card key={p.id} className={`${low ? "border-destructive/60 bg-destructive/5" : ""}`} data-testid={`stock-row-${p.id}`}>
+                <CardContent className="flex flex-wrap items-center gap-4 p-3">
+                  <div className="min-w-[160px] flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium" data-testid={`text-stock-name-${p.id}`}>{p.name}</span>
+                      {out ? (
+                        <Badge variant="destructive" data-testid={`badge-stock-status-${p.id}`}>Esgotado</Badge>
+                      ) : low ? (
+                        <Badge variant="destructive" data-testid={`badge-stock-status-${p.id}`}>Acabando</Badge>
+                      ) : tracked ? (
+                        <Badge variant="secondary" data-testid={`badge-stock-status-${p.id}`}>Em estoque</Badge>
+                      ) : null}
+                    </div>
+                    {tracked && (
+                      <p className="text-xs text-muted-foreground">Avisar quando ≤ {p.lowStockThreshold}</p>
+                    )}
+                  </div>
+
+                  {tracked ? (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={stockMutation.isPending || (p.quantity as number) <= 0} onClick={() => stockMutation.mutate({ id: p.id, body: { adjust: -1 } })} data-testid={`button-stock-minus-${p.id}`}>
+                          <Minus className="h-3 w-3" />
+                        </Button>
+                        <span className={`w-10 text-center font-semibold ${low ? "text-destructive" : ""}`} data-testid={`text-stock-qty-${p.id}`}>{p.quantity}</span>
+                        <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={stockMutation.isPending} onClick={() => stockMutation.mutate({ id: p.id, body: { adjust: 1 } })} data-testid={`button-stock-plus-${p.id}`}>
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Input type="number" min="0" className="h-8 w-20" defaultValue={p.quantity as number} key={`set-${p.id}-${p.quantity}`} onBlur={(e) => { const v = parseInt(e.target.value); if (!isNaN(v) && v !== p.quantity) stockMutation.mutate({ id: p.id, body: { quantity: v } }); }} data-testid={`input-stock-set-${p.id}`} />
+                        <span className="text-xs text-muted-foreground">definir</span>
+                      </div>
+                      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={stockMutation.isPending} onClick={() => stockMutation.mutate({ id: p.id, body: { trackStock: false } })} data-testid={`button-stock-untrack-${p.id}`}>
+                        Parar controle
+                      </Button>
+                    </>
+                  ) : (
+                    <Button type="button" variant="outline" size="sm" className="gap-2" disabled={stockMutation.isPending} onClick={() => stockMutation.mutate({ id: p.id, body: { quantity: 0, lowStockThreshold: 5 } })} data-testid={`button-stock-track-${p.id}`}>
+                      <Boxes className="h-4 w-4" /> Controlar estoque
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   const [token, setToken] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders" | "tables" | "campaign">("orders");
+  const [activeTab, setActiveTab] = useState<"products" | "contacts" | "orders" | "tables" | "campaign" | "estoque">("orders");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
@@ -777,6 +1021,7 @@ export default function Admin() {
           {[
             { key: "orders", label: "Pedidos", icon: ShoppingBag },
             { key: "products", label: "Cardápio", icon: Coffee },
+            { key: "estoque", label: "Estoque", icon: Boxes },
             { key: "tables", label: "Mesas", icon: QrCode },
             { key: "contacts", label: "Contatos", icon: MessageCircle },
             { key: "campaign", label: "Campanha", icon: Megaphone },
@@ -793,6 +1038,8 @@ export default function Admin() {
 
       <main className="mx-auto max-w-7xl p-4">
         {activeTab === "orders" && token && <OrdersTab token={token} />}
+
+        {activeTab === "estoque" && token && <StockTab token={token} />}
 
         {activeTab === "tables" && token && <TablesTab token={token} />}
 
