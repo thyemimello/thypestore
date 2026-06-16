@@ -252,12 +252,18 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
       if (!knownPendingRef.current.has(id)) hasNew = true;
     });
     knownPendingRef.current = current;
-    if (hasNew && soundOn) play();
+    if (hasNew && soundOn) {
+      play();
+      try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
+    }
   }, [attentionIds, soundOn, play]);
 
   useEffect(() => {
     if (!soundOn || attentionIds.length === 0) return;
-    const iv = setInterval(() => play(), 15000);
+    const iv = setInterval(() => {
+      play();
+      try { navigator.vibrate?.([300, 150, 300]); } catch {}
+    }, 15000);
     return () => clearInterval(iv);
   }, [soundOn, attentionIds, play]);
 

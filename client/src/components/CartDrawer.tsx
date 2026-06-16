@@ -179,6 +179,11 @@ export function CartDrawer() {
   }, 0);
 
   const handleOpenCheckout = () => {
+    if (submitting) return;
+    if (isMesa) {
+      handleSubmitOrder();
+      return;
+    }
     closeCart();
     setCheckoutStep("info");
     setPaymentMethod(null);
@@ -186,7 +191,7 @@ export function CartDrawer() {
   };
 
   const validateInfo = () => {
-    if (!form.customerName.trim()) {
+    if (checkoutType !== "mesa" && !form.customerName.trim()) {
       toast({ title: "Preencha seu nome", variant: "destructive" });
       return false;
     }
@@ -235,6 +240,7 @@ export function CartDrawer() {
   };
 
   const handleSubmitOrder = async () => {
+    if (submitting) return;
     if (!validateInfo()) return;
     if (checkoutType === "delivery" && !paymentMethod) {
       toast({ title: "Escolha a forma de pagamento", variant: "destructive" });
@@ -255,7 +261,7 @@ export function CartDrawer() {
     setSubmitting(true);
     try {
       const res = await apiRequest("POST", "/api/orders", {
-        customerName: form.customerName,
+        customerName: checkoutType === "mesa" ? (form.customerName.trim() || `Mesa ${tableNumber}`) : form.customerName,
         customerPhone: form.customerPhone || "Mesa",
         customerAddress: checkoutType === "delivery" ? form.customerAddress : null,
         tableNumber: checkoutType === "mesa" ? tableNumber : null,
@@ -268,33 +274,24 @@ export function CartDrawer() {
       const order = await res.json();
 
       if (checkoutType === "mesa") {
-        const phoneNumber = "5547988140013";
-        let message = `Olá! Novo pedido #${order.id.slice(0, 8).toUpperCase()}\n\n`;
-        message += `👤 ${form.customerName}\n`;
-        if (form.customerPhone) message += `📱 ${form.customerPhone}\n`;
-        message += `🪑 Mesa ${tableNumber}\n`;
-        message += `\n`;
-        orderItems.forEach((item) => {
-          message += `${item.quantity}x ${item.name} - ${formatPrice(item.price * item.quantity)}\n`;
-          (item.extras || []).forEach((ex) => {
-            message += `   + ${ex.name}${ex.price > 0 ? ` (${formatPrice(ex.price)})` : ""}\n`;
-          });
+        toast({
+          title: "Pedido enviado! 🎉",
+          description: "O atendente já foi avisado. É só aguardar na sua mesa.",
         });
-        message += `\nTotal: ${formatPrice(total)}`;
-        if (form.notes) message += `\nObs: ${form.notes}`;
-
-        window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
+      } else {
+        toast({
+          title: "Pedido confirmado!",
+          description: "Acompanhe o status do seu pedido em tempo real.",
+        });
       }
-
-      toast({
-        title: "Pedido confirmado!",
-        description: "Acompanhe o status do seu pedido em tempo real.",
-      });
 
       clearCart();
       setCheckoutOpen(false);
+      closeCart();
       setForm({ customerName: "", customerPhone: "", customerAddress: "", notes: "", cep: "", addressStreet: "", addressNeighborhood: "", addressCity: "", addressNumber: "", addressComplement: "" });
-      setLocation(`/pedido/${order.id}`);
+      if (checkoutType !== "mesa") {
+        setLocation(`/pedido/${order.id}`);
+      }
     } catch {
       toast({ title: "Erro ao enviar pedido", variant: "destructive" });
     } finally {
@@ -408,9 +405,9 @@ export function CartDrawer() {
                     <span data-testid="text-cart-total">{formatPrice(total)}</span>
                   </div>
                 </div>
-                <Button className="w-full gap-2" size="lg" onClick={handleOpenCheckout} data-testid="button-checkout">
+                <Button className="w-full gap-2" size="lg" onClick={handleOpenCheckout} disabled={isMesa && submitting} data-testid="button-checkout">
                   {isMesa ? <QrCode className="h-5 w-5" /> : <Truck className="h-5 w-5" />}
-                  {isMesa ? "Enviar Pedido da Mesa" : "Finalizar Entrega"}
+                  {isMesa ? (submitting ? "Enviando..." : "Enviar Pedido da Mesa") : "Finalizar Entrega"}
                 </Button>
                 {!isMesa && (
                   <Button variant="outline" className="w-full gap-2" size="lg" onClick={handleWhatsAppOnly} data-testid="button-checkout-whatsapp">

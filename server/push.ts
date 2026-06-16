@@ -34,7 +34,7 @@ export function isReady(): boolean {
   return ready;
 }
 
-export async function sendPushToAll(payload: { title: string; body: string; url?: string; tag?: string }): Promise<void> {
+export async function sendPushToAll(payload: { title: string; body: string; url?: string; tag?: string; vibrate?: number[] }): Promise<void> {
   if (!ready) return;
   const subs = await storage.getPushSubscriptions();
   if (subs.length === 0) return;

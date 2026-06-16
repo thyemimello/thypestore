@@ -19,6 +19,7 @@ self.addEventListener("push", (event) => {
     badge: "/favicon.png",
     tag: data.tag || "cafe-encanto",
     renotify: true,
+    vibrate: data.vibrate || [300, 150, 300],
     data: { url: data.url || "/admin" },
   };
   event.waitUntil(self.registration.showNotification(data.title, options));

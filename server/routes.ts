@@ -211,11 +211,17 @@ export async function registerRoutes(
   app.post("/api/orders", async (req, res) => {
     try {
       const { customerName, customerPhone, customerAddress, tableNumber, orderType, items, total, notes, paymentMethod } = req.body;
-      if (!customerName || !items || !total) {
+      if (!items || !total) {
         return res.status(400).json({ error: "Dados obrigatórios ausentes" });
       }
 
       const type = orderType === "mesa" ? "mesa" : "delivery";
+      const resolvedName =
+        (customerName && String(customerName).trim()) ||
+        (type === "mesa" ? `Mesa ${tableNumber}` : "");
+      if (!resolvedName) {
+        return res.status(400).json({ error: "Dados obrigatórios ausentes" });
+      }
 
       const allowedPayments = ["pix", "cartao", "entrega"];
       const normalizedPayment =
@@ -239,7 +245,7 @@ export async function registerRoutes(
       }
 
       const order = await storage.createOrder({
-        customerName,
+        customerName: resolvedName,
         customerPhone: customerPhone || "Mesa",
         customerAddress: type === "delivery" ? customerAddress : null,
         tableNumber: type === "mesa" ? String(tableNumber) : null,
@@ -255,6 +261,22 @@ export async function registerRoutes(
           await storage.upsertWhatsappContactByPhone(customerPhone, customerName || null);
         } catch (e) {
           console.error("Falha ao salvar contato do pedido:", e);
+        }
+      }
+      if (type === "mesa") {
+        try {
+          const itemsSummary = Array.isArray(items)
+            ? items.map((it: any) => `${it?.quantity || 1}x ${it?.name || "item"}`).join(", ")
+            : "";
+          await sendPushToAll({
+            title: `🪑 Novo pedido — Mesa ${tableNumber}`,
+            body: itemsSummary || "Toque para ver o pedido.",
+            url: "/admin",
+            tag: `mesa-order-${tableNumber}`,
+            vibrate: [400, 150, 400, 150, 400],
+          });
+        } catch (e) {
+          console.error("Falha ao enviar push do pedido de mesa:", e);
         }
       }
       try {
@@ -359,6 +381,17 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Mesa não encontrada" });
       }
       await storage.addWaiterCall(table.number);
+      try {
+        await sendPushToAll({
+          title: `🔔 Mesa ${table.number} chamando`,
+          body: "O cliente está chamando o atendente.",
+          url: "/admin",
+          tag: `waiter-call-${table.number}`,
+          vibrate: [400, 150, 400, 150, 400],
+        });
+      } catch (e) {
+        console.error("Falha ao enviar push do chamado:", e);
+      }
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to call waiter" });
