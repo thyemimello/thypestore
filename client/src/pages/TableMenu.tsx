@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams } from "wouter";
-import { Coffee, ShoppingBag, Plus, Minus, QrCode } from "lucide-react";
+import { Coffee, ShoppingBag, Plus, Minus, QrCode, BellRing } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,6 +71,27 @@ export default function TableMenu() {
     toast({ title: `${product.name} adicionado!`, description: "Veja seu pedido no ícone acima." });
   };
 
+  const callWaiter = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/tables/${numero}/call`);
+      if (!res.ok) throw new Error("falha ao chamar atendente");
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Atendente chamado!",
+        description: "Já avisamos a equipe. Em instantes alguém vem até você.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Não foi possível chamar",
+        description: "Tente novamente em alguns segundos.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const itemCount = getItemCount();
 
   if (tableLoading) {
@@ -138,6 +160,17 @@ export default function TableMenu() {
       </header>
 
       <div className="mx-auto max-w-2xl px-4 py-6">
+        <Button
+          variant="outline"
+          className="mb-6 w-full gap-2 border-primary/40 text-primary hover:bg-primary/5"
+          onClick={() => callWaiter.mutate()}
+          disabled={callWaiter.isPending}
+          data-testid="button-call-waiter"
+        >
+          <BellRing className="h-4 w-4" />
+          {callWaiter.isPending ? "Chamando..." : "Chamar atendente"}
+        </Button>
+
         <div ref={chipScrollRef} className="mb-6 flex cursor-grab gap-2 overflow-x-auto pb-2 scrollbar-hide select-none">
           <Button
             variant={activeCategory === "todos" ? "default" : "outline"}

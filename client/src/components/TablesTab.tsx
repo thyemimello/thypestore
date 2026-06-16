@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
-import { Plus, Trash2, Save, X, Download, Table2, ExternalLink, LayoutGrid, QrCode as QrIcon, Bell, BellOff, Volume2, Clock, CheckCircle, ChefHat, Hand } from "lucide-react";
+import { Plus, Trash2, Save, X, Download, Table2, ExternalLink, LayoutGrid, QrCode as QrIcon, Bell, BellOff, BellRing, Volume2, Clock, CheckCircle, ChefHat, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,32 +34,74 @@ function tableStateFromOrders(orders: Order[]): { state: TableState; activeOrder
   return { state: "atendimento", activeOrders };
 }
 
-const stateStyles: Record<TableState, { label: string; tile: string; badge: string; icon: any }> = {
+const stateStyles: Record<TableState, { label: string; top: string; chair: string; badge: string }> = {
   livre: {
     label: "Livre",
-    tile: "border-border bg-muted/30 text-muted-foreground hover:bg-muted/50",
+    top: "border-border bg-muted/40 text-muted-foreground",
+    chair: "bg-muted-foreground/30",
     badge: "bg-muted text-muted-foreground",
-    icon: Table2,
   },
   chamando: {
     label: "Pedido novo!",
-    tile: "border-red-500 bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/40 hover:bg-red-600",
+    top: "border-red-600 bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/40",
+    chair: "bg-red-500",
     badge: "bg-white text-red-600",
-    icon: Hand,
   },
   atendimento: {
     label: "Em preparo",
-    tile: "border-blue-500 bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-500/25",
+    top: "border-blue-500 bg-blue-500/15 text-blue-700 dark:text-blue-300",
+    chair: "bg-blue-500/60",
     badge: "bg-blue-500 text-white",
-    icon: ChefHat,
   },
   pronto: {
     label: "Pronto p/ servir",
-    tile: "border-green-500 bg-green-500/15 text-green-700 dark:text-green-300 hover:bg-green-500/25",
+    top: "border-green-500 bg-green-500/15 text-green-700 dark:text-green-300",
+    chair: "bg-green-500/60",
     badge: "bg-green-500 text-white",
-    icon: CheckCircle,
   },
 };
+
+function TableShape({
+  number,
+  name,
+  topClass,
+  chairClass,
+  calling,
+}: {
+  number: string;
+  name?: string | null;
+  topClass: string;
+  chairClass: string;
+  calling: boolean;
+}) {
+  return (
+    <div className="relative flex flex-col items-center">
+      {calling && (
+        <span className="absolute -right-2 -top-2 z-10 flex h-6 w-6 animate-bounce items-center justify-center rounded-full bg-amber-500 text-white shadow-md">
+          <BellRing className="h-3.5 w-3.5" />
+        </span>
+      )}
+      <div className="flex gap-2">
+        <span className={`h-2.5 w-7 rounded-t-md ${chairClass}`} />
+        <span className={`h-2.5 w-7 rounded-t-md ${chairClass}`} />
+      </div>
+      <div className="my-1 flex items-stretch gap-1">
+        <span className={`my-1 w-2.5 rounded-l-md ${chairClass}`} />
+        <div
+          className={`flex min-w-[5rem] flex-col items-center justify-center rounded-lg border-2 px-4 py-3 ${topClass} ${calling ? "ring-2 ring-amber-500 ring-offset-1" : ""}`}
+        >
+          <span className="text-2xl font-bold leading-none">{number}</span>
+          {name && <span className="mt-0.5 max-w-[5.5rem] truncate text-[11px] opacity-80">{name}</span>}
+        </div>
+        <span className={`my-1 w-2.5 rounded-r-md ${chairClass}`} />
+      </div>
+      <div className="flex gap-2">
+        <span className={`h-2.5 w-7 rounded-b-md ${chairClass}`} />
+        <span className={`h-2.5 w-7 rounded-b-md ${chairClass}`} />
+      </div>
+    </div>
+  );
+}
 
 function useAlarm() {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -139,6 +181,46 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
     refetchOnWindowFocus: true,
   });
 
+  const { data: waiterCalls = {} } = useQuery<Record<string, number>>({
+    queryKey: ["/api/admin/waiter-calls"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/waiter-calls", { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error("Erro ao carregar chamados");
+      return res.json();
+    },
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
+  });
+
+  const callTableNumbers = useMemo(() => Object.keys(waiterCalls), [waiterCalls]);
+  const hasCall = useCallback((n: string) => Object.prototype.hasOwnProperty.call(waiterCalls, n), [waiterCalls]);
+
+  const clearCallMutation = useMutation({
+    mutationFn: async (number: string) => {
+      const res = await fetch(`/api/admin/waiter-calls/${encodeURIComponent(number)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Falha ao limpar chamado");
+      return res.json();
+    },
+    onMutate: async (number: string) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/admin/waiter-calls"] });
+      const previous = queryClient.getQueryData<Record<string, number>>(["/api/admin/waiter-calls"]);
+      queryClient.setQueryData<Record<string, number>>(["/api/admin/waiter-calls"], (old) => {
+        const next = { ...(old || {}) };
+        delete next[number];
+        return next;
+      });
+      return { previous };
+    },
+    onError: (_e, _v, context: any) => {
+      if (context?.previous) queryClient.setQueryData(["/api/admin/waiter-calls"], context.previous);
+      toast({ title: "Erro ao limpar chamado", variant: "destructive" });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/waiter-calls"] }),
+  });
+
   const ordersByTable = useMemo(() => {
     const map = new Map<string, Order[]>();
     for (const o of orders) {
@@ -150,13 +232,16 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
     return map;
   }, [orders]);
 
-  const pendingMesaIds = useMemo(
-    () => orders.filter((o) => o.orderType === "mesa" && o.status === "recebido").map((o) => o.id),
-    [orders],
-  );
+  const attentionIds = useMemo(() => {
+    const ids = orders
+      .filter((o) => o.orderType === "mesa" && o.status === "recebido")
+      .map((o) => `o:${o.id}`);
+    callTableNumbers.forEach((n) => ids.push(`c:${n}`));
+    return ids;
+  }, [orders, callTableNumbers]);
 
   useEffect(() => {
-    const current = new Set(pendingMesaIds);
+    const current = new Set(attentionIds);
     if (!initializedRef.current) {
       knownPendingRef.current = current;
       initializedRef.current = true;
@@ -168,13 +253,13 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
     });
     knownPendingRef.current = current;
     if (hasNew && soundOn) play();
-  }, [pendingMesaIds, soundOn, play]);
+  }, [attentionIds, soundOn, play]);
 
   useEffect(() => {
-    if (!soundOn || pendingMesaIds.length === 0) return;
+    if (!soundOn || attentionIds.length === 0) return;
     const iv = setInterval(() => play(), 15000);
     return () => clearInterval(iv);
-  }, [soundOn, pendingMesaIds, play]);
+  }, [soundOn, attentionIds, play]);
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -273,27 +358,45 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {callTableNumbers.length > 0 && (
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="banner-waiter-call">
+          <BellRing className="h-4 w-4 shrink-0" />
+          <span>
+            {callTableNumbers.length === 1
+              ? `A mesa ${callTableNumbers[0]} está chamando o atendente!`
+              : `${callTableNumbers.length} mesas estão chamando o atendente!`}
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {tables.map((table) => {
           const { state, activeOrders } = tableStateFromOrders(ordersByTable.get(table.number) || []);
           const style = stateStyles[state];
-          const Icon = style.icon;
+          const calling = hasCall(table.number);
           const total = activeOrders.reduce((sum, o) => sum + o.total, 0);
           return (
             <button
               key={table.id}
               onClick={() => setSelectedTable(table.number)}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 p-4 text-center transition-all ${style.tile}`}
+              className="flex flex-col items-center justify-center gap-1 rounded-xl p-2 text-center transition-transform hover:scale-[1.04]"
               data-testid={`tile-table-${table.id}`}
             >
-              <Icon className="h-6 w-6" />
-              <span className="text-2xl font-bold leading-tight">{table.number}</span>
-              {table.name && <span className="text-[11px] opacity-80 leading-tight">{table.name}</span>}
-              <span className={`mt-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${style.badge}`} data-testid={`status-table-${table.id}`}>
-                {style.label}
+              <TableShape
+                number={table.number}
+                name={table.name}
+                topClass={style.top}
+                chairClass={style.chair}
+                calling={calling}
+              />
+              <span
+                className={`mt-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${calling ? "bg-amber-500 text-white" : style.badge}`}
+                data-testid={`status-table-${table.id}`}
+              >
+                {calling ? "Chamando garçom" : style.label}
               </span>
               {activeOrders.length > 0 && (
-                <span className="text-[11px] font-medium opacity-90">{formatPrice(total)}</span>
+                <span className="text-[11px] font-medium text-muted-foreground">{formatPrice(total)}</span>
               )}
             </button>
           );
@@ -308,6 +411,25 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
               {selectedOrders.length === 0 ? "Sem pedidos ativos no momento." : "Acompanhe e atenda os pedidos desta mesa."}
             </DialogDescription>
           </DialogHeader>
+
+          {selectedTable && hasCall(selectedTable) && (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 px-3 py-2.5 text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="dialog-waiter-call">
+              <span className="flex items-center gap-2">
+                <BellRing className="h-4 w-4 shrink-0" />
+                Cliente chamou o atendente
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1 border-amber-500/60"
+                onClick={() => clearCallMutation.mutate(selectedTable)}
+                disabled={clearCallMutation.isPending}
+                data-testid="button-clear-waiter-call"
+              >
+                <CheckCircle className="h-3.5 w-3.5" /> Marcar como atendido
+              </Button>
+            </div>
+          )}
 
           {selectedOrders.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">Mesa livre. Nenhum pedido para atender.</div>

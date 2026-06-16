@@ -351,6 +351,39 @@ export async function registerRoutes(
     }
   });
 
+  // Public: customer calls the waiter from the table comanda
+  app.post("/api/tables/:number/call", async (req, res) => {
+    try {
+      const table = await storage.getTableByNumber(req.params.number);
+      if (!table) {
+        return res.status(404).json({ error: "Mesa não encontrada" });
+      }
+      await storage.addWaiterCall(table.number);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to call waiter" });
+    }
+  });
+
+  // Admin routes
+  app.get("/api/admin/waiter-calls", requireAdmin, async (req, res) => {
+    try {
+      const calls = await storage.getWaiterCalls();
+      res.json(calls);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch waiter calls" });
+    }
+  });
+
+  app.delete("/api/admin/waiter-calls/:number", requireAdmin, async (req, res) => {
+    try {
+      await storage.clearWaiterCall(req.params.number);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to clear waiter call" });
+    }
+  });
+
   // Admin routes
   app.get("/api/admin/tables", requireAdmin, async (req, res) => {
     try {
@@ -380,10 +413,13 @@ export async function registerRoutes(
 
   app.delete("/api/admin/tables/:id", requireAdmin, async (req, res) => {
     try {
+      const tables = await storage.getTables();
+      const target = tables.find((t) => t.id === req.params.id);
       const deleted = await storage.deleteTable(req.params.id);
       if (!deleted) {
         return res.status(404).json({ error: "Table not found" });
       }
+      if (target) await storage.clearWaiterCall(target.number);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete table" });

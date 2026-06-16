@@ -208,6 +208,9 @@ export interface IStorage {
   getPushSubscriptions(): Promise<any[]>;
   addPushSubscription(sub: any): Promise<void>;
   removePushSubscription(endpoint: string): Promise<void>;
+  getWaiterCalls(): Promise<Record<string, number>>;
+  addWaiterCall(tableNumber: string): Promise<void>;
+  clearWaiterCall(tableNumber: string): Promise<void>;
   getCategories(): Promise<Category[]>;
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
@@ -472,6 +475,35 @@ class DatabaseStorage implements IStorage {
     const subs = await this.getPushSubscriptions();
     const next = subs.filter((s) => s.endpoint !== endpoint);
     await this.setSetting("push_subscriptions", JSON.stringify(next));
+  }
+  async getWaiterCalls(): Promise<Record<string, number>> {
+    const raw = await this.getSetting("waiter_calls");
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  async addWaiterCall(tableNumber: string): Promise<void> {
+    if (!tableNumber) return;
+    // Atomic merge at the SQL level so a concurrent clear can't drop the call.
+    const entry = JSON.stringify({ [tableNumber]: Date.now() });
+    await pool.query(
+      `INSERT INTO settings (key, value) VALUES ('waiter_calls', $1)
+       ON CONFLICT (key) DO UPDATE
+       SET value = (COALESCE(settings.value::jsonb, '{}'::jsonb) || EXCLUDED.value::jsonb)::text`,
+      [entry],
+    );
+  }
+  async clearWaiterCall(tableNumber: string): Promise<void> {
+    if (!tableNumber) return;
+    // Atomic key removal; no-op if the row/key is absent.
+    await pool.query(
+      `UPDATE settings SET value = (COALESCE(value::jsonb, '{}'::jsonb) - $1)::text WHERE key = 'waiter_calls'`,
+      [tableNumber],
+    );
   }
   async getProducts(includeHidden = false): Promise<ProductWithExtras[]> {
     const rows = await db.select().from(products).orderBy(desc(products.updatedAt));
