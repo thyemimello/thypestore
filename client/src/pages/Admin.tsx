@@ -487,13 +487,24 @@ function OrdersTab({ token }: { token: string }) {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status }),
       });
+      if (!res.ok) throw new Error("Falha ao atualizar status");
       return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
-      toast({ title: "Status atualizado!" });
+    onMutate: async ({ id, status }: { id: string; status: string }) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/admin/orders"] });
+      const previous = queryClient.getQueryData<Order[]>(["/api/admin/orders"]);
+      queryClient.setQueryData<Order[]>(["/api/admin/orders"], (old) =>
+        (old || []).map((o) => (o.id === id ? { ...o, status } : o)),
+      );
+      return { previous };
     },
-    onError: () => toast({ title: "Erro ao atualizar status", variant: "destructive" }),
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(["/api/admin/orders"], context.previous);
+      toast({ title: "Erro ao atualizar status", variant: "destructive" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
+    },
   });
 
   const filtered = filterStatus === "todos" ? orders : orders.filter((o) => o.status === filterStatus);
