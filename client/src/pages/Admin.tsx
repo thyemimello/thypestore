@@ -417,25 +417,34 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
 
       <Separator />
       <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Switch checked={form.trackStock} onCheckedChange={(v) => updateField("trackStock", v)} data-testid="switch-track-stock" />
-          <div>
-            <Label className="text-base">Controlar estoque</Label>
-            <p className="text-xs text-muted-foreground">A quantidade diminui sozinha a cada pedido e você é avisado quando estiver acabando.</p>
-          </div>
+        <div>
+          <Label className="text-base">Estoque</Label>
+          <p className="text-xs text-muted-foreground">Coloque quantos você tem. A quantidade diminui sozinha a cada pedido e você é avisado quando estiver acabando. Deixe vazio se não quiser controlar este item.</p>
         </div>
-        {form.trackStock && (
-          <div className="grid gap-4 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Quantidade em estoque</Label>
-              <Input type="number" min="0" step="1" value={form.quantity} onChange={(e) => updateField("quantity", parseInt(e.target.value) || 0)} data-testid="input-product-quantity" />
-            </div>
+        <div className="grid gap-4 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Quantidade em estoque</Label>
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              value={form.trackStock ? form.quantity : ""}
+              placeholder="Ex: 20 — vazio = sem controle"
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "") setForm((prev) => ({ ...prev, trackStock: false, quantity: 0 }));
+                else setForm((prev) => ({ ...prev, trackStock: true, quantity: parseInt(v) || 0 }));
+              }}
+              data-testid="input-product-quantity"
+            />
+          </div>
+          {form.trackStock && (
             <div className="space-y-2">
               <Label>Avisar quando faltar (mínimo)</Label>
               <Input type="number" min="0" step="1" value={form.lowStockThreshold} onChange={(e) => updateField("lowStockThreshold", parseInt(e.target.value) || 0)} data-testid="input-product-low-stock" />
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <Separator />
@@ -653,16 +662,42 @@ function StockTab({ token }: { token: string }) {
     onError: () => toast({ title: "Erro ao atualizar estoque", variant: "destructive" }),
   });
 
+  const inIframe = typeof window !== "undefined" && window.self !== window.top;
+
+  const openInNewTab = () => window.open(window.location.href, "_blank");
+
   const enablePush = async () => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") {
       toast({ title: "Seu navegador não suporta notificações", variant: "destructive" });
+      return;
+    }
+    if (inIframe) {
+      toast({
+        title: "Abra o app em uma aba",
+        description: "Aqui na pré-visualização o navegador bloqueia as notificações. Toque para abrir em uma nova aba e ative por lá.",
+        action: (
+          <Button size="sm" variant="outline" onClick={openInNewTab} data-testid="button-open-new-tab">Abrir</Button>
+        ) as any,
+      });
+      return;
+    }
+    if (Notification.permission === "denied") {
+      toast({
+        title: "Notificações bloqueadas",
+        description: "Você negou as notificações para este site. Reative no cadeado ao lado do endereço (Configurações do site → Notificações → Permitir) e tente de novo.",
+        variant: "destructive",
+      });
       return;
     }
     setPushBusy(true);
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        toast({ title: "Permissão de notificação negada", variant: "destructive" });
+        toast({
+          title: "Permissão negada",
+          description: "Para receber avisos de estoque você precisa permitir as notificações do site.",
+          variant: "destructive",
+        });
         return;
       }
       const keyRes = await fetch("/api/push/vapid-public-key");
