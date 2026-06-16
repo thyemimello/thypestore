@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import QRCode from "qrcode";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone, Boxes, Minus, AlertTriangle, Bell, BellOff } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone, Boxes, Minus, AlertTriangle, Bell, BellOff, Hand, BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -835,14 +835,23 @@ export default function Admin() {
     staleTime: 0,
   });
 
-  const mesaAttentionCount = useMemo(() => {
-    const tablesSet = new Set<string>();
+  const pendingTables = useMemo(() => {
+    const s = new Set<string>();
     for (const o of allOrders) {
-      if (o.orderType === "mesa" && o.status === "recebido" && o.tableNumber) tablesSet.add(o.tableNumber);
+      if (o.orderType === "mesa" && o.status === "recebido" && o.tableNumber) s.add(o.tableNumber);
     }
-    Object.keys(waiterCalls || {}).forEach((n) => tablesSet.add(n));
+    return Array.from(s).sort((a, b) => Number(a) - Number(b));
+  }, [allOrders]);
+
+  const callingTables = useMemo(
+    () => Object.keys(waiterCalls || {}).sort((a, b) => Number(a) - Number(b)),
+    [waiterCalls],
+  );
+
+  const mesaAttentionCount = useMemo(() => {
+    const tablesSet = new Set<string>([...pendingTables, ...callingTables]);
     return tablesSet.size;
-  }, [allOrders, waiterCalls]);
+  }, [pendingTables, callingTables]);
 
   useEffect(() => {
     const base = "Café Encanto — Admin";
@@ -1039,6 +1048,36 @@ export default function Admin() {
       </header>
 
       <main className="mx-auto max-w-7xl p-4">
+        {activeTab !== "tables" && pendingTables.length > 0 && (
+          <button
+            onClick={() => setActiveTab("tables")}
+            className="mb-3 flex w-full items-center gap-2 rounded-md border border-red-500/50 bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/20 dark:text-red-400"
+            data-testid="banner-global-attention"
+          >
+            <Hand className="h-4 w-4 shrink-0" />
+            <span>
+              {pendingTables.length === 1
+                ? `A mesa ${pendingTables[0]} precisa de atendimento!`
+                : `${pendingTables.length} mesas precisam de atendimento!`}
+            </span>
+          </button>
+        )}
+
+        {activeTab !== "tables" && callingTables.length > 0 && (
+          <button
+            onClick={() => setActiveTab("tables")}
+            className="mb-3 flex w-full items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-left text-sm font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+            data-testid="banner-global-calling"
+          >
+            <BellRing className="h-4 w-4 shrink-0" />
+            <span>
+              {callingTables.length === 1
+                ? `A mesa ${callingTables[0]} está chamando o atendente!`
+                : `As mesas ${callingTables.join(", ")} estão chamando o atendente!`}
+            </span>
+          </button>
+        )}
+
         {activeTab === "orders" && token && <OrdersTab token={token} />}
 
         {activeTab === "estoque" && token && <StockTab token={token} />}

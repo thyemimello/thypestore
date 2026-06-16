@@ -11,7 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { usePush } from "@/hooks/use-push";
 import { queryClient } from "@/lib/queryClient";
 import type { Table, Order, OrderItem } from "@shared/schema";
 
@@ -166,7 +165,6 @@ function OrderTimer({ createdAt }: { createdAt: Date | string | null }) {
 function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) {
   const { toast } = useToast();
   const { ensure, play } = useAlarm();
-  const { pushEnabled, pushBusy, enablePush, disablePush, testPush } = usePush();
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem("mesa-alarm-muted") !== "1"; } catch { return true; }
   });
@@ -365,22 +363,6 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
             {soundOn ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
             {soundOn ? "Som ligado — silenciar" : "Som silenciado — ligar"}
           </Button>
-          <Button
-            variant={pushEnabled ? "outline" : "default"}
-            size="sm"
-            className="gap-2"
-            disabled={pushBusy}
-            onClick={pushEnabled ? disablePush : enablePush}
-            data-testid="button-toggle-push-tables"
-          >
-            {pushEnabled ? <BellOff className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
-            {pushEnabled ? "Notificações ativas" : "Ativar notificações"}
-          </Button>
-          {pushEnabled && (
-            <Button variant="outline" size="sm" className="gap-2" disabled={pushBusy} onClick={testPush} data-testid="button-test-push-tables">
-              <BellRing className="h-4 w-4" /> Testar
-            </Button>
-          )}
         </div>
       </div>
 
