@@ -507,9 +507,10 @@ function OrdersTab({ token }: { token: string }) {
     },
   });
 
-  const filtered = filterStatus === "todos" ? orders : orders.filter((o) => o.status === filterStatus);
+  const deliveryOrders = orders.filter((o) => o.orderType === "delivery");
+  const filtered = filterStatus === "todos" ? deliveryOrders : deliveryOrders.filter((o) => o.status === filterStatus);
 
-  const newOrdersCount = orders.filter((o) => o.status === "recebido").length;
+  const newOrdersCount = deliveryOrders.filter((o) => o.status === "recebido").length;
 
   return (
     <div>
@@ -521,7 +522,7 @@ function OrdersTab({ token }: { token: string }) {
               <Badge className="bg-red-500 text-white">{newOrdersCount} novos</Badge>
             )}
           </h2>
-          <p className="text-sm text-muted-foreground">Gerencie e acompanhe todos os pedidos</p>
+          <p className="text-sm text-muted-foreground">Pedidos de delivery — os pedidos de mesa ficam na aba Mesas</p>
         </div>
         <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()} data-testid="button-refresh-orders">
           <RefreshCw className="h-4 w-4" /> Atualizar
@@ -1066,9 +1067,9 @@ export default function Admin() {
         <div className="mx-auto flex max-w-7xl gap-0 overflow-x-auto px-4">
           {[
             { key: "orders", label: "Pedidos", icon: ShoppingBag },
+            { key: "tables", label: "Mesas", icon: QrCode },
             { key: "products", label: "Cardápio", icon: Coffee },
             { key: "estoque", label: "Estoque", icon: Boxes },
-            { key: "tables", label: "Mesas", icon: QrCode },
             { key: "contacts", label: "Contatos", icon: MessageCircle },
             { key: "campaign", label: "Campanha", icon: Megaphone },
           ].map(({ key, label, icon: Icon }) => (
