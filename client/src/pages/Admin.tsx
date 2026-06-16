@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { usePush } from "@/hooks/use-push";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { TablesTab } from "@/components/TablesTab";
 import type { Product, WhatsappContact, Order, OrderItem, ProductExtra, ProductWithExtras } from "@shared/schema";
@@ -632,35 +633,17 @@ function OrdersTab({ token }: { token: string }) {
   );
 }
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-  return outputArray;
-}
-
 function StockTab({ token }: { token: string }) {
   const { toast } = useToast();
   const [onlyLow, setOnlyLow] = useState(false);
   const [search, setSearch] = useState("");
-  const [pushEnabled, setPushEnabled] = useState(false);
-  const [pushBusy, setPushBusy] = useState(false);
+  const { pushEnabled, pushBusy, enablePush, disablePush, testPush } = usePush();
 
   const { data: products = [], isLoading } = useQuery<ProductWithExtras[]>({
     queryKey: ["/api/admin/products"],
     queryFn: async () => { const res = await apiRequest("GET", "/api/admin/products"); return res.json(); },
     enabled: !!token,
   });
-
-  useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setPushEnabled(!!sub))
-      .catch(() => {});
-  }, []);
 
   const stockMutation = useMutation({
     mutationFn: async ({ id, body }: { id: string; body: any }) => {
@@ -673,83 +656,6 @@ function StockTab({ token }: { token: string }) {
     },
     onError: () => toast({ title: "Erro ao atualizar estoque", variant: "destructive" }),
   });
-
-  const inIframe = typeof window !== "undefined" && window.self !== window.top;
-
-  const openInNewTab = () => window.open(window.location.href, "_blank");
-
-  const enablePush = async () => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") {
-      toast({ title: "Seu navegador não suporta notificações", variant: "destructive" });
-      return;
-    }
-    if (inIframe) {
-      toast({
-        title: "Abra o app em uma aba",
-        description: "Aqui na pré-visualização o navegador bloqueia as notificações. Toque para abrir em uma nova aba e ative por lá.",
-        action: (
-          <Button size="sm" variant="outline" onClick={openInNewTab} data-testid="button-open-new-tab">Abrir</Button>
-        ) as any,
-      });
-      return;
-    }
-    if (Notification.permission === "denied") {
-      toast({
-        title: "Notificações bloqueadas",
-        description: "Você negou as notificações para este site. Reative no cadeado ao lado do endereço (Configurações do site → Notificações → Permitir) e tente de novo.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setPushBusy(true);
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        toast({
-          title: "Permissão negada",
-          description: "Para receber avisos de estoque você precisa permitir as notificações do site.",
-          variant: "destructive",
-        });
-        return;
-      }
-      const keyRes = await fetch("/api/push/vapid-public-key");
-      const { publicKey } = await keyRes.json();
-      if (!publicKey) {
-        toast({ title: "Notificações indisponíveis no momento", variant: "destructive" });
-        return;
-      }
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      });
-      await apiRequest("POST", "/api/push/subscribe", { subscription: sub });
-      setPushEnabled(true);
-      toast({ title: "Notificações ativadas!", description: "Você será avisado mesmo com o app fechado." });
-    } catch {
-      toast({ title: "Erro ao ativar notificações", variant: "destructive" });
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const disablePush = async () => {
-    setPushBusy(true);
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        await apiRequest("POST", "/api/push/unsubscribe", { endpoint: sub.endpoint });
-        await sub.unsubscribe();
-      }
-      setPushEnabled(false);
-      toast({ title: "Notificações desativadas" });
-    } catch {
-      toast({ title: "Erro ao desativar notificações", variant: "destructive" });
-    } finally {
-      setPushBusy(false);
-    }
-  };
 
   const isTracked = (p: ProductWithExtras) => p.quantity !== null && p.quantity !== undefined;
   const isLow = (p: ProductWithExtras) => isTracked(p) && (p.quantity as number) <= (p.lowStockThreshold ?? 0);
@@ -776,17 +682,24 @@ function StockTab({ token }: { token: string }) {
           <h2 className="text-2xl font-semibold">Estoque</h2>
           <p className="text-sm text-muted-foreground">Controle a quantidade de cada produto. A baixa é automática a cada pedido.</p>
         </div>
-        <Button
-          variant={pushEnabled ? "outline" : "default"}
-          size="sm"
-          className="gap-2"
-          disabled={pushBusy}
-          onClick={pushEnabled ? disablePush : enablePush}
-          data-testid="button-toggle-push"
-        >
-          {pushBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : pushEnabled ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
-          {pushEnabled ? "Notificações ativas" : "Ativar notificações"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={pushEnabled ? "outline" : "default"}
+            size="sm"
+            className="gap-2"
+            disabled={pushBusy}
+            onClick={pushEnabled ? disablePush : enablePush}
+            data-testid="button-toggle-push"
+          >
+            {pushBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : pushEnabled ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+            {pushEnabled ? "Notificações ativas" : "Ativar notificações"}
+          </Button>
+          {pushEnabled && (
+            <Button variant="outline" size="sm" className="gap-2" disabled={pushBusy} onClick={testPush} data-testid="button-test-push">
+              <Bell className="h-4 w-4" /> Testar
+            </Button>
+          )}
+        </div>
       </div>
 
       {lowCount > 0 && (

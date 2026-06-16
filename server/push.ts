@@ -34,21 +34,26 @@ export function isReady(): boolean {
   return ready;
 }
 
-export async function sendPushToAll(payload: { title: string; body: string; url?: string; tag?: string; vibrate?: number[] }): Promise<void> {
-  if (!ready) return;
+export async function sendPushToAll(payload: { title: string; body: string; url?: string; tag?: string; vibrate?: number[] }): Promise<{ sent: number; removed: number; total: number }> {
+  if (!ready) return { sent: 0, removed: 0, total: 0 };
   const subs = await storage.getPushSubscriptions();
-  if (subs.length === 0) return;
+  if (subs.length === 0) return { sent: 0, removed: 0, total: 0 };
   const data = JSON.stringify(payload);
+  let sent = 0;
+  let removed = 0;
   await Promise.all(
     subs.map(async (sub) => {
       try {
         await webpush.sendNotification(sub, data);
+        sent++;
       } catch (err: any) {
         const code = err?.statusCode;
         if (code === 404 || code === 410) {
+          removed++;
           await storage.removePushSubscription(sub.endpoint);
         }
       }
     })
   );
+  return { sent, removed, total: subs.length };
 }

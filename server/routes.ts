@@ -707,6 +707,21 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/push/test", requireAdmin, async (req, res) => {
+    try {
+      const result = await sendPushToAll({
+        title: "✅ Notificações funcionando!",
+        body: "Este é um teste. Você receberá avisos de novos pedidos e chamados das mesas aqui.",
+        url: "/admin",
+        tag: "push-test",
+        vibrate: [200, 100, 200],
+      });
+      res.json({ success: true, ...result });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send test push" });
+    }
+  });
+
   await initPush();
 
   return httpServer;

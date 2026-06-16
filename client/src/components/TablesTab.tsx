@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { usePush } from "@/hooks/use-push";
 import { queryClient } from "@/lib/queryClient";
 import type { Table, Order, OrderItem } from "@shared/schema";
 
@@ -165,10 +166,23 @@ function OrderTimer({ createdAt }: { createdAt: Date | string | null }) {
 function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) {
   const { toast } = useToast();
   const { ensure, play } = useAlarm();
-  const [soundOn, setSoundOn] = useState(false);
+  const { pushEnabled, pushBusy, enablePush, disablePush, testPush } = usePush();
+  const [soundOn, setSoundOn] = useState(() => {
+    try { return localStorage.getItem("mesa-alarm-muted") !== "1"; } catch { return true; }
+  });
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const knownPendingRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
+
+  useEffect(() => {
+    const unlock = () => { try { ensure(); } catch {} };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [ensure]);
 
   const { data: orders = [] } = useQuery<Order[]>({
     queryKey: ["/api/admin/orders"],
@@ -297,10 +311,12 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
       ensure();
       play();
       setSoundOn(true);
+      try { localStorage.removeItem("mesa-alarm-muted"); } catch {}
       toast({ title: "Som do alarme ligado" });
     } else {
       setSoundOn(false);
-      toast({ title: "Som do alarme desligado" });
+      try { localStorage.setItem("mesa-alarm-muted", "1"); } catch {}
+      toast({ title: "Som do alarme silenciado" });
     }
   };
 
@@ -338,22 +354,40 @@ function TableFloorPanel({ token, tables }: { token: string; tables: Table[] }) 
             </span>
           ))}
         </div>
-        <Button
-          variant={soundOn ? "default" : "outline"}
-          size="sm"
-          className="gap-2"
-          onClick={toggleSound}
-          data-testid="button-toggle-alarm"
-        >
-          {soundOn ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-          {soundOn ? "Alarme ligado" : "Ativar alarme"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={soundOn ? "outline" : "default"}
+            size="sm"
+            className="gap-2"
+            onClick={toggleSound}
+            data-testid="button-toggle-alarm"
+          >
+            {soundOn ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            {soundOn ? "Som ligado — silenciar" : "Som silenciado — ligar"}
+          </Button>
+          <Button
+            variant={pushEnabled ? "outline" : "default"}
+            size="sm"
+            className="gap-2"
+            disabled={pushBusy}
+            onClick={pushEnabled ? disablePush : enablePush}
+            data-testid="button-toggle-push-tables"
+          >
+            {pushEnabled ? <BellOff className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
+            {pushEnabled ? "Notificações ativas" : "Ativar notificações"}
+          </Button>
+          {pushEnabled && (
+            <Button variant="outline" size="sm" className="gap-2" disabled={pushBusy} onClick={testPush} data-testid="button-test-push-tables">
+              <BellRing className="h-4 w-4" /> Testar
+            </Button>
+          )}
+        </div>
       </div>
 
       {!soundOn && (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400" data-testid="banner-enable-alarm">
           <Volume2 className="h-4 w-4 shrink-0" />
-          <span>Toque em "Ativar alarme" para ouvir o aviso sonoro quando um novo pedido chegar numa mesa.</span>
+          <span>O som do alarme está silenciado. Toque em "Som silenciado — ligar" para voltar a ouvir o aviso quando um novo pedido chegar numa mesa.</span>
         </div>
       )}
 
