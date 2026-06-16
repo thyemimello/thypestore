@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import QRCode from "qrcode";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -902,6 +902,43 @@ export default function Admin() {
     enabled: !!token,
   });
 
+  const { data: allOrders = [] } = useQuery<Order[]>({
+    queryKey: ["/api/admin/orders"],
+    enabled: !!token,
+    queryFn: async () => { const res = await fetch("/api/admin/orders", { headers: { Authorization: `Bearer ${token}` } }); if (!res.ok) throw new Error("orders"); return res.json(); },
+    refetchInterval: 8000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+
+  const { data: waiterCalls = {} } = useQuery<Record<string, number>>({
+    queryKey: ["/api/admin/waiter-calls"],
+    enabled: !!token,
+    queryFn: async () => { const res = await fetch("/api/admin/waiter-calls", { headers: { Authorization: `Bearer ${token}` } }); if (!res.ok) throw new Error("waiter-calls"); return res.json(); },
+    refetchInterval: 8000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+
+  const mesaAttentionCount = useMemo(() => {
+    const tablesSet = new Set<string>();
+    for (const o of allOrders) {
+      if (o.orderType === "mesa" && o.status === "recebido" && o.tableNumber) tablesSet.add(o.tableNumber);
+    }
+    Object.keys(waiterCalls || {}).forEach((n) => tablesSet.add(n));
+    return tablesSet.size;
+  }, [allOrders, waiterCalls]);
+
+  useEffect(() => {
+    const base = "Café Encanto — Admin";
+    document.title = mesaAttentionCount > 0
+      ? `(${mesaAttentionCount}) 🔔 Mesa chamando — Café Encanto`
+      : base;
+    return () => { document.title = base; };
+  }, [mesaAttentionCount]);
+
   const { data: contacts = [], isLoading: contactsLoading, refetch: refetchContacts } = useQuery<WhatsappContact[]>({
     queryKey: ["/api/admin/whatsapp-contacts"],
     enabled: !!token && (activeTab === "contacts" || activeTab === "campaign"),
@@ -1078,6 +1115,11 @@ export default function Admin() {
               data-testid={`tab-${key}`}>
               <Icon className="h-4 w-4" />
               {label}
+              {key === "tables" && mesaAttentionCount > 0 && (
+                <span className="flex h-5 min-w-5 animate-pulse items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white" data-testid="badge-tables-attention">
+                  {mesaAttentionCount}
+                </span>
+              )}
             </button>
           ))}
         </div>
