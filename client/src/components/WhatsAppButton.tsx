@@ -1,9 +1,15 @@
 import { SiWhatsapp } from "react-icons/si";
+import { useLocation } from "wouter";
 
 export function WhatsAppButton() {
+  const [location] = useLocation();
   const phoneNumber = "5547988140013";
   const message = "Olá! Vim pelo site Café Encanto e gostaria de mais informações.";
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+  if (location.startsWith("/admin")) {
+    return null;
+  }
 
   return (
     <a
