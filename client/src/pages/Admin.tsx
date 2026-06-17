@@ -541,7 +541,7 @@ function OrdersTab({ token }: { token: string }) {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {["todos", "recebido", "preparando", "a_caminho", "entregue", "cancelado"].map((s) => (
+        {["recebido", "preparando", "a_caminho", "entregue", "cancelado", "todos"].map((s) => (
           <Button key={s} variant={filterStatus === s ? "default" : "outline"} size="sm" onClick={() => setFilterStatus(s)} data-testid={`filter-order-${s}`}>
             {s === "todos" ? "Todos" : statusConfig[s]?.label || s}
           </Button>
