@@ -194,6 +194,17 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
+    try {
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      if (!name) return res.status(400).json({ error: "Nome da categoria é obrigatório" });
+      const category = await storage.addCustomCategory(name);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create category" });
+    }
+  });
+
   app.post("/api/whatsapp-contacts", async (req, res) => {
     try {
       const { phone, name } = req.body;

@@ -35,7 +35,7 @@ export function Header() {
   const navLinks = [
     { href: "/inicio", label: "Início" },
     { href: "/", label: "Cardápio" },
-    ...categories.slice(0, 4).map((cat) => ({
+    ...categories.slice(0, 8).map((cat) => ({
       href: `/produtos?categoria=${cat.slug}`,
       label: cat.name,
     })),

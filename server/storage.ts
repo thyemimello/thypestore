@@ -212,6 +212,7 @@ export interface IStorage {
   addWaiterCall(tableNumber: string): Promise<void>;
   clearWaiterCall(tableNumber: string): Promise<void>;
   getCategories(): Promise<Category[]>;
+  addCustomCategory(name: string): Promise<Category>;
   createProduct(product: InsertProduct & { id?: string }): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: string): Promise<boolean>;
@@ -529,8 +530,38 @@ class DatabaseStorage implements IStorage {
     const withHidden = rows.map((p) => ({ ...p, hidden: hiddenSet.has(p.id), extras: extrasMap[p.id] || [], quantity: stockMap[p.id]?.quantity ?? null, lowStockThreshold: stockMap[p.id]?.lowStockThreshold ?? null }));
     return includeHidden ? withHidden : withHidden.filter((p) => !p.hidden);
   }
+  async getCustomCategories(): Promise<Category[]> {
+    const raw = await this.getSetting("custom_categories");
+    if (!raw) return [];
+    try {
+      const arr = JSON.parse(raw) as Category[];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
   async getCategories(): Promise<Category[]> {
-    return db.select().from(categories);
+    const base = await db.select().from(categories);
+    const custom = await this.getCustomCategories();
+    const baseIds = new Set(base.map((c) => c.id));
+    return [...base, ...custom.filter((c) => !baseIds.has(c.id))];
+  }
+  async addCustomCategory(name: string): Promise<Category> {
+    const slug = name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 40) || `cat-${Date.now()}`;
+    const existing = await this.getCategories();
+    const found = existing.find((c) => c.id === slug || c.name.toLowerCase() === name.toLowerCase());
+    if (found) return found;
+    const category: Category = { id: slug, name, slug, image: null, description: null };
+    const custom = await this.getCustomCategories();
+    custom.push(category);
+    await this.setSetting("custom_categories", JSON.stringify(custom));
+    return category;
   }
   async createProduct(product: InsertProduct & { id?: string }): Promise<Product> {
     const id = product.id || randomUUID();

@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePush } from "@/hooks/use-push";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { TablesTab } from "@/components/TablesTab";
-import type { Product, WhatsappContact, Order, OrderItem, ProductExtra, ProductWithExtras } from "@shared/schema";
+import type { Product, WhatsappContact, Order, OrderItem, ProductExtra, ProductWithExtras, Category } from "@shared/schema";
 
 interface ProductFormData {
   name: string;
@@ -192,6 +192,29 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const importedRef = useRef<Set<string>>(new Set());
 
+  const { data: categories = [] } = useQuery<Category[]>({ queryKey: ["/api/categories"] });
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const createCategoryMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const res = await apiRequest("POST", "/api/admin/categories", { name });
+      return res.json() as Promise<Category>;
+    },
+    onSuccess: (cat) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      updateField("category", cat.id);
+      setNewCategoryName("");
+      setShowNewCategory(false);
+      toast({ title: `Categoria "${cat.name}" criada!` });
+    },
+    onError: () => toast({ title: "Erro ao criar categoria", variant: "destructive" }),
+  });
+  const handleCreateCategory = () => {
+    const name = newCategoryName.trim();
+    if (!name) { toast({ title: "Digite o nome da categoria", variant: "destructive" }); return; }
+    createCategoryMutation.mutate(name);
+  };
+
   const appendImage = (url: string) => setForm((prev) => {
     const imgs = prev.images.filter((i) => i.trim() !== "");
     if (imgs.includes(url)) return prev;
@@ -294,16 +317,56 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
           <Input type="number" step="0.01" value={form.originalPrice || ""} onChange={(e) => updateField("originalPrice", e.target.value ? parseFloat(e.target.value) : null)} placeholder="Deixe vazio se não tiver desconto" data-testid="input-product-original-price" />
         </div>
         <div className="space-y-2">
-          <Label>Categoria</Label>
+          <div className="flex items-center justify-between">
+            <Label>Categoria</Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs text-primary"
+              onClick={() => setShowNewCategory((v) => !v)}
+              data-testid="button-add-category"
+            >
+              <Plus className="h-3.5 w-3.5" /> Categoria
+            </Button>
+          </div>
           <Select value={form.category} onValueChange={(v) => updateField("category", v)}>
             <SelectTrigger data-testid="select-product-category"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="cafes">Cafés Especiais</SelectItem>
-              <SelectItem value="doces">Doces & Sobremesas</SelectItem>
-              <SelectItem value="salgados">Salgados & Lanches</SelectItem>
-              <SelectItem value="bebidas">Bebidas Frias</SelectItem>
+              {(categories.length > 0
+                ? categories.map((c) => ({ value: c.id, label: c.name }))
+                : [
+                    { value: "cafes", label: "Cafés Especiais" },
+                    { value: "doces", label: "Doces & Sobremesas" },
+                    { value: "salgados", label: "Salgados & Lanches" },
+                    { value: "bebidas", label: "Bebidas Frias" },
+                  ]
+              ).map((c) => (
+                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
+          {showNewCategory && (
+            <div className="flex gap-2 pt-1">
+              <Input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleCreateCategory(); } }}
+                placeholder="Nome da nova categoria"
+                data-testid="input-new-category"
+                autoFocus
+              />
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleCreateCategory}
+                disabled={createCategoryMutation.isPending}
+                data-testid="button-save-category"
+              >
+                {createCategoryMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Criar"}
+              </Button>
+            </div>
+          )}
         </div>
         <div className="space-y-2">
           <Label>Tamanho / Porção</Label>
@@ -975,6 +1038,8 @@ export default function Admin() {
     enabled: !!token,
   });
 
+  const { data: allCategories = [] } = useQuery<Category[]>({ queryKey: ["/api/categories"] });
+
   const { data: allOrders = [] } = useQuery<Order[]>({
     queryKey: ["/api/admin/orders"],
     enabled: !!token,
@@ -1145,9 +1210,10 @@ export default function Admin() {
     setToken(null);
   };
 
-  const categoryNames: Record<string, string> = {
-    cafes: "Cafés", doces: "Doces", salgados: "Salgados", bebidas: "Bebidas",
-  };
+  const categoryNames: Record<string, string> = allCategories.reduce(
+    (acc, c) => { acc[c.id] = c.name; return acc; },
+    { cafes: "Cafés", doces: "Doces", salgados: "Salgados", bebidas: "Bebidas" } as Record<string, string>,
+  );
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const tabDrag = useRef({ down: false, startX: 0, scrollLeft: 0, moved: false });
@@ -1478,7 +1544,13 @@ export default function Admin() {
                 <Input placeholder="Buscar no cardápio..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" data-testid="input-admin-search" />
               </div>
               <div className="flex flex-wrap gap-2">
-                {[{ value: "all", label: "Todos" }, { value: "cafes", label: "Cafés" }, { value: "doces", label: "Doces" }, { value: "salgados", label: "Salgados" }, { value: "bebidas", label: "Bebidas" }, { value: "promo", label: "Promoções" }].map((filter) => (
+                {[
+                  { value: "all", label: "Todos" },
+                  ...(allCategories.length > 0
+                    ? allCategories.map((c) => ({ value: c.id, label: c.name }))
+                    : [{ value: "cafes", label: "Cafés" }, { value: "doces", label: "Doces" }, { value: "salgados", label: "Salgados" }, { value: "bebidas", label: "Bebidas" }]),
+                  { value: "promo", label: "Promoções" },
+                ].map((filter) => (
                   <Button key={filter.value} variant={filterCategory === filter.value ? "default" : "outline"} size="sm" onClick={() => setFilterCategory(filter.value)} data-testid={`filter-${filter.value}`}>
                     {filter.label}
                   </Button>
