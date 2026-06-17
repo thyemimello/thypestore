@@ -1,4 +1,5 @@
 - [Data seed lifecycle](data-seed-lifecycle.md) — products/categories are wiped & reseeded on every startup; only seed-array or separate idempotent tables (e.g. settings) persist admin edits.
+- [Absolute inside elevate Button](absolute-inside-button.md) — hover-elevate forces position:relative, breaking absolute children; add no-default-hover-elevate to opt out.
 - [Prod vs dev database](prod-vs-dev-database.md) — published deploy uses a SEPARATE db; prod is read-only to agent; change prod data only via `initializeData()` seed + republish.
 - [WhatsApp messaging](whatsapp-messaging.md) — wa.me click-to-chat only; always prepend `55`; images can't attach (host + link-preview); upload route has its own raised JSON body limit.
 - [Stock tracking & web push](stock-and-push.md) — stock/VAPID/subscriptions live in settings JSON maps; auto-decrement on orders + push on threshold cross; non-atomic write is a deliberate tradeoff.
