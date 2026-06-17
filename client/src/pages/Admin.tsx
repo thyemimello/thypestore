@@ -469,6 +469,7 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
 function OrdersTab({ token }: { token: string }) {
   const { toast } = useToast();
   const [filterStatus, setFilterStatus] = useState<string>("todos");
+  const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
   const copyAddress = async (addr: string) => {
     try {
@@ -563,7 +564,7 @@ function OrdersTab({ token }: { token: string }) {
             const st = statusConfig[order.status] || statusConfig.recebido;
             const StIcon = st.icon;
             return (
-              <Card key={order.id} data-testid={`order-card-${order.id}`} className={order.status === "recebido" ? "border-yellow-400" : ""}>
+              <Card key={order.id} data-testid={`order-card-${order.id}`} onClick={() => setDetailOrder(order)} className={`cursor-pointer transition-colors hover-elevate ${order.status === "recebido" ? "border-yellow-400" : ""}`}>
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${st.color} text-white`}>
@@ -579,7 +580,7 @@ function OrdersTab({ token }: { token: string }) {
                       </div>
                       <p className="mt-1 text-sm font-medium break-words">{order.customerName}</p>
                       {order.customerPhone && order.customerPhone !== "Mesa" && (
-                        <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" data-testid={`link-phone-${order.id}`}>
+                        <a href={`tel:${order.customerPhone}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" data-testid={`link-phone-${order.id}`}>
                           <Phone className="h-3 w-3 shrink-0" /> {order.customerPhone}
                         </a>
                       )}
@@ -589,6 +590,7 @@ function OrdersTab({ token }: { token: string }) {
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.customerAddress)}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
                             className="flex min-w-0 flex-1 items-start gap-1 text-xs text-primary hover:underline"
                             data-testid={`link-address-${order.id}`}
                           >
@@ -597,7 +599,7 @@ function OrdersTab({ token }: { token: string }) {
                           </a>
                           <button
                             type="button"
-                            onClick={() => copyAddress(order.customerAddress!)}
+                            onClick={(e) => { e.stopPropagation(); copyAddress(order.customerAddress!); }}
                             className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                             title="Copiar endereço"
                             aria-label="Copiar endereço"
@@ -615,7 +617,7 @@ function OrdersTab({ token }: { token: string }) {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-lg font-semibold">{formatPrice(order.total)}</p>
-                      <a href={`/pedido/${order.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
+                      <a href={`/pedido/${order.id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-xs text-primary hover:underline">
                         Rastrear →
                       </a>
                     </div>
@@ -642,25 +644,20 @@ function OrdersTab({ token }: { token: string }) {
                     )}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                     {st.next && (
-                      <Button size="sm" className="gap-1" onClick={() => updateStatusMutation.mutate({ id: order.id, status: st.next! })} disabled={updateStatusMutation.isPending} data-testid={`button-advance-${order.id}`}>
-                        <CheckCircle className="h-3 w-3" /> {st.nextLabel}
-                      </Button>
-                    )}
-                    {order.status === "preparando" && order.orderType === "mesa" && (
-                      <Button size="sm" variant="outline" className="gap-1" onClick={() => updateStatusMutation.mutate({ id: order.id, status: "pronto" })} disabled={updateStatusMutation.isPending}>
-                        <CheckCircle className="h-3 w-3" /> Pronto para Retirada
+                      <Button size="sm" className="min-w-0 flex-1 gap-1 px-2" onClick={() => updateStatusMutation.mutate({ id: order.id, status: st.next! })} disabled={updateStatusMutation.isPending} data-testid={`button-advance-${order.id}`}>
+                        <CheckCircle className="h-3 w-3 shrink-0" /> <span className="truncate">{st.nextLabel}</span>
                       </Button>
                     )}
                     {order.status !== "entregue" && order.status !== "cancelado" && (
-                      <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => { if (window.confirm("Cancelar este pedido?")) updateStatusMutation.mutate({ id: order.id, status: "cancelado" }); }} data-testid={`button-cancel-${order.id}`}>
-                        <X className="h-3 w-3" /> Cancelar
+                      <Button size="icon" variant="outline" className="shrink-0 text-destructive" title="Cancelar pedido" aria-label="Cancelar pedido" onClick={() => { if (window.confirm("Cancelar este pedido?")) updateStatusMutation.mutate({ id: order.id, status: "cancelado" }); }} data-testid={`button-cancel-${order.id}`}>
+                        <X className="h-4 w-4" />
                       </Button>
                     )}
-                    <a href={buildWhatsAppLink(order.customerPhone, `Olá ${order.customerName}! Sobre o seu pedido #${order.id.slice(0, 8).toUpperCase()} na Café Encanto:`)} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" variant="outline" className="gap-1" data-testid={`button-whatsapp-order-${order.id}`}>
-                        <MessageCircle className="h-3 w-3" /> WhatsApp
+                    <a href={buildWhatsAppLink(order.customerPhone, `Olá ${order.customerName}! Sobre o seu pedido #${order.id.slice(0, 8).toUpperCase()} na Café Encanto:`)} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                      <Button size="icon" variant="outline" title="Enviar WhatsApp" aria-label="Enviar WhatsApp" data-testid={`button-whatsapp-order-${order.id}`}>
+                        <MessageCircle className="h-4 w-4" />
                       </Button>
                     </a>
                   </div>
@@ -670,6 +667,128 @@ function OrdersTab({ token }: { token: string }) {
           })}
         </div>
       )}
+
+      <Dialog open={!!detailOrder} onOpenChange={(o) => { if (!o) setDetailOrder(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" data-testid="dialog-order-detail">
+          {detailOrder && (() => {
+            const dSt = statusConfig[detailOrder.status] || statusConfig.recebido;
+            const DStIcon = dSt.icon;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dSt.color} text-white`}>
+                      <DStIcon className="h-4 w-4" />
+                    </span>
+                    Pedido #{detailOrder.id.slice(0, 8).toUpperCase()}
+                  </DialogTitle>
+                </DialogHeader>
+
+                <div className="space-y-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className={`${dSt.color} text-white border-0 text-xs`}>{dSt.label}</Badge>
+                    <Badge variant="outline" className="text-xs">
+                      {detailOrder.orderType === "delivery" ? "🚴 Delivery" : detailOrder.orderType === "mesa" ? `🪑 Mesa ${detailOrder.tableNumber}` : "🏪 Balcão"}
+                    </Badge>
+                    {detailOrder.createdAt && (
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(detailOrder.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 rounded-md border p-3">
+                    <p className="font-medium" data-testid="text-detail-name">{detailOrder.customerName}</p>
+                    {detailOrder.customerPhone && detailOrder.customerPhone !== "Mesa" && (
+                      <a href={`tel:${detailOrder.customerPhone}`} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
+                        <Phone className="h-3.5 w-3.5 shrink-0" /> {detailOrder.customerPhone}
+                      </a>
+                    )}
+                    {detailOrder.customerAddress && (
+                      <div className="flex items-start gap-1.5">
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(detailOrder.customerAddress)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex min-w-0 flex-1 items-start gap-1.5 text-primary hover:underline"
+                        >
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span className="break-words">{detailOrder.customerAddress}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => copyAddress(detailOrder.customerAddress!)}
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          title="Copiar endereço"
+                          aria-label="Copiar endereço"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                    {detailOrder.paymentMethod && (
+                      <p className="text-muted-foreground">Pagamento: <span className="font-medium text-foreground">{detailOrder.paymentMethod}</span></p>
+                    )}
+                  </div>
+
+                  <div className="rounded-md border p-3">
+                    <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Itens</p>
+                    <div className="space-y-2">
+                      {(detailOrder.items as OrderItem[]).map((item, i) => (
+                        <div key={i}>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 break-words font-medium">{item.quantity}x {item.name}</span>
+                            <span className="shrink-0 text-muted-foreground">{formatPrice(item.price * item.quantity)}</span>
+                          </div>
+                          {item.extras && item.extras.length > 0 && (
+                            <ul className="mt-0.5 space-y-0.5 pl-4 text-xs text-muted-foreground">
+                              {item.extras.map((ex, j) => (
+                                <li key={j} className="break-words">
+                                  + {ex.name}{ex.price ? ` (${formatPrice(ex.price)})` : " (grátis)"}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between border-t pt-2 font-semibold">
+                      <span>Total</span>
+                      <span data-testid="text-detail-total">{formatPrice(detailOrder.total)}</span>
+                    </div>
+                  </div>
+
+                  {detailOrder.notes && (
+                    <div className="rounded-md bg-muted/50 p-3 text-xs">
+                      <span className="font-medium">Observações:</span> {detailOrder.notes}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-2">
+                    {dSt.next && (
+                      <Button className="w-full gap-1" onClick={() => { updateStatusMutation.mutate({ id: detailOrder.id, status: dSt.next! }); setDetailOrder(null); }} disabled={updateStatusMutation.isPending} data-testid="button-detail-advance">
+                        <CheckCircle className="h-4 w-4" /> {dSt.nextLabel}
+                      </Button>
+                    )}
+                    <div className="flex gap-2">
+                      <a href={buildWhatsAppLink(detailOrder.customerPhone, `Olá ${detailOrder.customerName}! Sobre o seu pedido #${detailOrder.id.slice(0, 8).toUpperCase()} na Café Encanto:`)} target="_blank" rel="noopener noreferrer" className="flex-1">
+                        <Button variant="outline" className="w-full gap-1" data-testid="button-detail-whatsapp">
+                          <MessageCircle className="h-4 w-4" /> WhatsApp
+                        </Button>
+                      </a>
+                      {detailOrder.status !== "entregue" && detailOrder.status !== "cancelado" && (
+                        <Button variant="outline" className="flex-1 gap-1 text-destructive" onClick={() => { if (window.confirm("Cancelar este pedido?")) { updateStatusMutation.mutate({ id: detailOrder.id, status: "cancelado" }); setDetailOrder(null); } }} data-testid="button-detail-cancel">
+                          <X className="h-4 w-4" /> Cancelar
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
