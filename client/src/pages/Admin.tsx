@@ -1139,17 +1139,6 @@ export default function Admin() {
     onError: () => toast({ title: "Erro ao alterar visibilidade", variant: "destructive" }),
   });
 
-  const { data: settings } = useQuery<{ popularMode: string }>({
-    queryKey: ["/api/settings"],
-  });
-  const popularMode = settings?.popularMode || "manual";
-
-  const settingsMutation = useMutation({
-    mutationFn: async (mode: "manual" | "auto") => { const res = await apiRequest("PATCH", "/api/admin/settings", { popularMode: mode }); return res.json(); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/settings"] }); toast({ title: "Modo de 'Mais Pedidos' atualizado!" }); },
-    onError: () => toast({ title: "Erro ao atualizar modo", variant: "destructive" }),
-  });
-
   const handleLogout = async () => {
     if (token) await fetch("/api/admin/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     localStorage.removeItem("admin-token");
@@ -1481,39 +1470,6 @@ export default function Admin() {
               <Button onClick={() => { setEditingProduct(null); setShowForm(true); }} className="gap-2" data-testid="button-new-product">
                 <Plus className="h-4 w-4" /> Novo Item
               </Button>
-            </div>
-
-            <div className="mb-4 rounded-lg border bg-muted/30 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-medium">Categoria "Mais Pedidos"</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {popularMode === "manual"
-                      ? "Modo manual: você escolhe os itens marcados como \"Mais Pedido\"."
-                      : "Modo automático: ordena pelos itens mais vendidos (histórico de pedidos)."}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant={popularMode === "manual" ? "default" : "outline"}
-                    onClick={() => settingsMutation.mutate("manual")}
-                    disabled={settingsMutation.isPending}
-                    data-testid="button-popular-manual"
-                  >
-                    Manual
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={popularMode === "auto" ? "default" : "outline"}
-                    onClick={() => settingsMutation.mutate("auto")}
-                    disabled={settingsMutation.isPending}
-                    data-testid="button-popular-auto"
-                  >
-                    Automático
-                  </Button>
-                </div>
-              </div>
             </div>
 
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
