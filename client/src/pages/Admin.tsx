@@ -1183,7 +1183,7 @@ export default function Admin() {
             </Button>
           </div>
         </div>
-        <div className="mx-auto flex max-w-7xl gap-0 overflow-x-auto px-4">
+        <div className="no-scrollbar mx-auto flex max-w-7xl gap-0 overflow-x-auto px-4">
           {[
             { key: "orders", label: "Pedidos", icon: ShoppingBag },
             { key: "tables", label: "Mesas", icon: QrCode },
