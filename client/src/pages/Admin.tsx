@@ -468,7 +468,7 @@ function ProductForm({ product, onSave, onCancel, isPending }: { product?: Produ
 
 function OrdersTab({ token }: { token: string }) {
   const { toast } = useToast();
-  const [filterStatus, setFilterStatus] = useState<string>("todos");
+  const [filterStatus, setFilterStatus] = useState<string>("recebido");
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
   const copyAddress = async (addr: string) => {
@@ -528,7 +528,7 @@ function OrdersTab({ token }: { token: string }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-2xl font-semibold">
-            Pedidos
+            Delivery
             {newOrdersCount > 0 && (
               <Badge className="bg-red-500 text-white">{newOrdersCount} novos</Badge>
             )}
@@ -1217,7 +1217,7 @@ export default function Admin() {
           className="no-scrollbar mx-auto flex max-w-7xl cursor-grab select-none gap-0 overflow-x-auto px-4 active:cursor-grabbing"
         >
           {[
-            { key: "orders", label: "Pedidos", icon: ShoppingBag },
+            { key: "orders", label: "Delivery", icon: ShoppingBag },
             { key: "tables", label: "Mesas", icon: QrCode },
             { key: "products", label: "Cardápio", icon: Coffee },
             { key: "estoque", label: "Estoque", icon: Boxes },
