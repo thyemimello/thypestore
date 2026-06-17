@@ -1163,7 +1163,7 @@ export default function Admin() {
   if (!token) return <LoginForm onLogin={setToken} />;
 
   return (
-    <div className="min-h-screen bg-background" data-testid="admin-panel">
+    <div className="no-scrollbar h-screen overflow-y-auto bg-background" data-testid="admin-panel">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
