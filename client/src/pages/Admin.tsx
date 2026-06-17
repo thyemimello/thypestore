@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import QRCode from "qrcode";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone, Boxes, Minus, AlertTriangle, Bell, BellOff, Hand, BellRing } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Coffee, Save, X, Eye, EyeOff, Phone, MessageCircle, Search, UserPlus, Send, CheckSquare, Square, Percent, ShoppingBag, ChefHat, Bike, CheckCircle, Package, Clock, RefreshCw, QrCode, Store, Image as ImageIcon, Upload, Loader2, Megaphone, Boxes, Minus, AlertTriangle, Bell, BellOff, Hand, BellRing, MapPin, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -470,6 +470,15 @@ function OrdersTab({ token }: { token: string }) {
   const { toast } = useToast();
   const [filterStatus, setFilterStatus] = useState<string>("todos");
 
+  const copyAddress = async (addr: string) => {
+    try {
+      await navigator.clipboard.writeText(addr);
+      toast({ title: "Endereço copiado!" });
+    } catch {
+      toast({ title: "Não foi possível copiar", variant: "destructive" });
+    }
+  };
+
   const { data: orders = [], isLoading, refetch } = useQuery<Order[]>({
     queryKey: ["/api/admin/orders"],
     queryFn: async () => {
@@ -556,48 +565,80 @@ function OrdersTab({ token }: { token: string }) {
             return (
               <Card key={order.id} data-testid={`order-card-${order.id}`} className={order.status === "recebido" ? "border-yellow-400" : ""}>
                 <CardContent className="p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${st.color} text-white`}>
-                        <StIcon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>
-                          <Badge className={`${st.color} text-white border-0 text-xs`}>{st.label}</Badge>
-                          <Badge variant="outline" className="text-xs">
-                            {order.orderType === "delivery" ? "🚴 Delivery" : order.orderType === "mesa" ? `🪑 Mesa ${order.tableNumber}` : "🏪 Balcão"}
-                          </Badge>
-                        </div>
-                        <p className="mt-1 text-sm font-medium">{order.customerName}</p>
-                        <p className="text-xs text-muted-foreground">{order.customerPhone}</p>
-                        {order.customerAddress && <p className="text-xs text-muted-foreground">📍 {order.customerAddress}</p>}
-                        {order.createdAt && (
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                          </p>
-                        )}
-                      </div>
+                  <div className="flex items-start gap-3">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${st.color} text-white`}>
+                      <StIcon className="h-5 w-5" />
                     </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-lg">{formatPrice(order.total)}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>
+                        <Badge className={`${st.color} text-white border-0 text-xs`}>{st.label}</Badge>
+                        <Badge variant="outline" className="text-xs">
+                          {order.orderType === "delivery" ? "🚴 Delivery" : order.orderType === "mesa" ? `🪑 Mesa ${order.tableNumber}` : "🏪 Balcão"}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-sm font-medium break-words">{order.customerName}</p>
+                      {order.customerPhone && order.customerPhone !== "Mesa" && (
+                        <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" data-testid={`link-phone-${order.id}`}>
+                          <Phone className="h-3 w-3 shrink-0" /> {order.customerPhone}
+                        </a>
+                      )}
+                      {order.customerAddress && (
+                        <div className="mt-1 flex items-start gap-1.5">
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.customerAddress)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex min-w-0 flex-1 items-start gap-1 text-xs text-primary hover:underline"
+                            data-testid={`link-address-${order.id}`}
+                          >
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                            <span className="break-words">{order.customerAddress}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => copyAddress(order.customerAddress!)}
+                            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            title="Copiar endereço"
+                            aria-label="Copiar endereço"
+                            data-testid={`button-copy-address-${order.id}`}
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      {order.createdAt && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-lg font-semibold">{formatPrice(order.total)}</p>
                       <a href={`/pedido/${order.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
-                        Rastrear pedido →
+                        Rastrear →
                       </a>
                     </div>
                   </div>
 
                   <div className="mt-3 rounded-md bg-muted/50 p-3">
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       {(order.items as OrderItem[]).map((item, i) => (
-                        <div key={i} className="flex justify-between text-sm">
-                          <span>{item.quantity}x {item.name}</span>
-                          <span className="text-muted-foreground">{formatPrice(item.price * item.quantity)}</span>
+                        <div key={i} className="text-sm">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 break-words font-medium">{item.quantity}x {item.name}</span>
+                            <span className="shrink-0 text-muted-foreground">{formatPrice(item.price * item.quantity)}</span>
+                          </div>
+                          {item.extras && item.extras.length > 0 && (
+                            <p className="mt-0.5 break-words pl-4 text-xs text-muted-foreground">
+                              {item.extras.map((ex) => (ex.price ? `${ex.name} (${formatPrice(ex.price)})` : `${ex.name} (grátis)`)).join(", ")}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>
                     {order.notes && (
-                      <p className="mt-2 text-xs text-muted-foreground border-t pt-2">Obs: {order.notes}</p>
+                      <p className="mt-2 break-words border-t pt-2 text-xs text-muted-foreground">Obs: {order.notes}</p>
                     )}
                   </div>
 
