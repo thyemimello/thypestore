@@ -1160,6 +1160,30 @@ export default function Admin() {
     cafes: "Cafés", doces: "Doces", salgados: "Salgados", bebidas: "Bebidas",
   };
 
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabDrag = useRef({ down: false, startX: 0, scrollLeft: 0, moved: false });
+
+  const onTabsPointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = tabsRef.current;
+    if (!el) return;
+    tabDrag.current = { down: true, startX: e.pageX, scrollLeft: el.scrollLeft, moved: false };
+  };
+  const onTabsPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = tabsRef.current;
+    if (!el || !tabDrag.current.down) return;
+    const dx = e.pageX - tabDrag.current.startX;
+    if (Math.abs(dx) > 4) tabDrag.current.moved = true;
+    el.scrollLeft = tabDrag.current.scrollLeft - dx;
+  };
+  const endTabsDrag = () => { tabDrag.current.down = false; };
+  const onTabsClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (tabDrag.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      tabDrag.current.moved = false;
+    }
+  };
+
   if (!token) return <LoginForm onLogin={setToken} />;
 
   return (
@@ -1183,7 +1207,15 @@ export default function Admin() {
             </Button>
           </div>
         </div>
-        <div className="no-scrollbar mx-auto flex max-w-7xl gap-0 overflow-x-auto px-4">
+        <div
+          ref={tabsRef}
+          onMouseDown={onTabsPointerDown}
+          onMouseMove={onTabsPointerMove}
+          onMouseUp={endTabsDrag}
+          onMouseLeave={endTabsDrag}
+          onClickCapture={onTabsClickCapture}
+          className="no-scrollbar mx-auto flex max-w-7xl cursor-grab select-none gap-0 overflow-x-auto px-4 active:cursor-grabbing"
+        >
           {[
             { key: "orders", label: "Pedidos", icon: ShoppingBag },
             { key: "tables", label: "Mesas", icon: QrCode },
